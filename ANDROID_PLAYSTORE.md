@@ -1,55 +1,49 @@
-# Escalera Real — Guía para generar APK / AAB en Android Studio (Google Play Store)
+# Escalera Real — Guía para generar APK / AAB (GitHub, Codemagic y Android Studio)
 
-La app ya está optimizada como PWA offline-first con bajo consumo de datos, íconos `any` + `maskable`, variables `.env` preparadas y configuración lista para **Android Studio**.
+La app ya tiene **Capacitor 7** instalado, los scripts de compilación configurados en `package.json`, y la carpeta nativa **`android/`** creada y sincronizada (`appId: com.escalerareal.naipes`, `compileSdk: 35`, `minSdk: 23`, `Java 21`).
 
-## Opción 1 (Recomendada): Capacitor (APK / AAB nativo)
+---
 
-1. **Configurar variables de entorno para producción**
-   Copia `.env.example` a `.env.production` y define la URL HTTPS de tu servidor multijugador:
-   ```env
-   VITE_API_BASE_URL=https://tu-servidor-publico.run.app
-   ```
-   *(El modo 1 vs IA, reglas, logros y estadísticas funcionan 100% offline aunque no configures servidor.)*
+## Antes de compilar (para que funcione **Crear sala** online)
+El modo **1 vs IA**, reglas, logros y estadísticas funcionan **100% offline** dentro del APK.
+Para que **Crear sala** y el multijugador online funcionen desde el APK:
+- Copia `.env.example` a `.env.production` y define `VITE_API_BASE_URL=https://tu-servidor-publico.run.app` (o configúralo como variable `VITE_API_BASE_URL` en GitHub / Codemagic).
 
-2. **Compilar la web optimizada**
+---
+
+## Opción 1 (Desde el celular): GitHub Actions
+1. Sube este proyecto a tu repositorio de **GitHub**.
+2. Ya incluye `.github/workflows/android-apk.yml`, que compila el APK automáticamente al subir cambios (o manualmente desde la pestaña **Actions → Build Android APK → Run workflow**).
+3. Al finalizar, entra al workflow en verde y descarga el archivo **`Escalera-Real-APK`** (`.zip` con el `.apk` listo para instalar).
+*(Opcional: en GitHub → Settings → Secrets and variables → Actions → Variables, agrega `VITE_API_BASE_URL` con la URL HTTPS de tu servidor multijugador.)*
+
+---
+
+## Opción 2 (Desde el celular): Codemagic
+El archivo `codemagic.yaml` ya quedó corregido (`linux_x2`, `Node 22`, `Java 21`, `npm run build:web`, `npx cap sync android`, `./gradlew assembleDebug` y artifact `android/app/build/outputs/apk/debug/*.apk`).
+1. Conecta el repositorio en **Codemagic**.
+2. Elige el workflow **Build Escalera Real APK** y ejecútalo.
+3. Descarga el `.apk` en **Artifacts** cuando termine.
+
+---
+
+## Opción 3 (Desde PC): Android Studio
+1. Ejecuta:
    ```bash
    npm install
-   npm run build
+   npm run cap:sync
+   npm run cap:open
    ```
-   Esto genera la carpeta `dist/` sin archivos de prueba ni capturas pesadas, con Service Worker offline y chunks separados.
-
-3. **Inicializar proyecto Android (una sola vez)**
-   ```bash
-   npm install @capacitor/core @capacitor/cli @capacitor/android
-   npx cap add android
-   npx cap sync android
-   ```
-   *(Usa automáticamente `capacitor.config.ts` con `appId: com.escalerareal.naipes` y `webDir: dist`.)*
-
-4. **Abrir en Android Studio y generar APK / AAB**
-   ```bash
-   npx cap open android
-   ```
+2. En Android Studio:
    - **APK de prueba:** `Build > Build Bundle(s) / APK(s) > Build APK(s)`
-   - **AAB para Play Store:** `Build > Generate Signed Bundle / APK > Android App Bundle` (guarda tu archivo `.jks` de firma de forma segura).
+   - **AAB para Play Store:** `Build > Generate Signed Bundle / APK > Android App Bundle`
+3. **Ícono adaptativo (opcional):** clic derecho en `app/src/main/res` → **New > Image Asset** y selecciona `public/pwa-maskable-512x512.png` (fondo `#042411`).
 
-5. **Íconos adaptativos en Android Studio**
-   En Android Studio haz clic derecho en `app/src/main/res` → **New > Image Asset** y selecciona `public/pwa-maskable-512x512.png` (fondo `#042411`).
+---
 
-6. **Sincronizar cambios futuros**
-   ```bash
-   npm run build && npx cap sync android
-   ```
-
-## Opción 2: TWA / PWABuilder (desde la URL publicada)
-
-Si prefieres publicar directamente como Trusted Web Activity (TWA) sin mantener plugins nativos:
-1. Publica la app con HTTPS y abre `https://www.pwabuilder.com`.
-2. Ingresa la URL pública — el manifiesto y los íconos `192/512/maskable` ya están listos.
-3. Descarga el paquete **Android (AAB)** y pega la huella SHA-256 de firma de Play Console en `public/.well-known/assetlinks.json`.
-
-## Optimizaciones de consumo de datos incluidas
-- **Service Worker (`CacheFirst`)**: cada carta se descarga una sola vez y se sirve localmente desde caché en partidas y visitas siguientes.
-- **Modo ahorro de datos (`saveData` / 2G)**: evita la precarga masiva en segundo plano y carga solo las cartas en mano/mesa.
-- **Caché persistente de Firestore**: reduce lecturas de red y evita escrituras duplicadas al sincronizar estadísticas o partidas guardadas.
-- **Limpieza de imágenes pesadas**: se eliminaron borradores sin usar (~36 MB), se optimizaron los JPG activos (~40% menos peso sin bajar resolución) y se excluyeron capturas de referencia del build `dist/` (-25 MB).
+## Scripts disponibles en `package.json`
+- `npm run build:web` — Compila la web optimizada en `dist/` (sin `server.cjs`).
+- `npm run cap:add` — Crea la carpeta `android/` si alguna vez se borra.
+- `npm run cap:sync` — Compila `dist/` y sincroniza cambios y plugins hacia `android/`.
+- `npm run cap:open` — Abre el proyecto nativo en Android Studio.
+- `npm run android:apk` — Compila, sincroniza y ejecuta `./gradlew assembleDebug`.

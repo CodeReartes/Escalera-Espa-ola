@@ -1,10 +1,12 @@
+import type { CapacitorConfig } from '@capacitor/cli';
+
 /**
  * Capacitor configuration for packaging Escalera Real as a native Android APK / AAB
- * ready for Android Studio and Google Play Store.
+ * ready for Android Studio, GitHub Actions, Codemagic, and Google Play Store.
  *
  * See ANDROID_PLAYSTORE.md for step-by-step build instructions.
  */
-const config = {
+const config: CapacitorConfig = {
   appId: 'com.escalerareal.naipes',
   appName: 'Escalera Real',
   webDir: 'dist',
