@@ -1,12 +1,37 @@
 workflows:
-  android-workflow:
-    name: Android Build
-    instance_type: mac_mini
+  android-apk:
+    name: Build Escalera Real APK
+    instance_type: linux_x2
+    max_build_duration: 30
+    environment:
+      node: 22
+      java: 21
+      vars:
+        VITE_API_BASE_URL: ""
+        VITE_APP_URL: ""
     triggering:
       events:
         - push
+      branch_patterns:
+        - pattern: main
+          include: true
+        - pattern: master
+          include: true
     scripts:
-      - name: Build Android Release
-        script: ./gradlew assembleRelease
+      - name: Install dependencies
+        script: npm install
+      - name: Build web app
+        script: npm run build:web
+      - name: Sync Capacitor Android
+        script: |
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+          npx cap sync android
+      - name: Build Debug APK
+        script: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
     artifacts:
-      - build/outputs/apk/release/*.apk
+      - android/app/build/outputs/apk/debug/*.apk
