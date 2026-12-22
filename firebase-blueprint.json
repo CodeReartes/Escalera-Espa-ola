@@ -1,0 +1,200 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User profile with display name and avatar selection",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "The unique Firebase Auth UID of the user"
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 50,
+          "description": "Display name or nickname in the game"
+        },
+        "avatarId": {
+          "type": "string",
+          "maxLength": 30,
+          "description": "Identifier of the selected avatar"
+        },
+        "cardBackSkin": {
+          "type": "string",
+          "maxLength": 30,
+          "description": "Selected card back skin"
+        },
+        "tableFeltTheme": {
+          "type": "string",
+          "maxLength": 30,
+          "description": "Selected table felt theme"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Last updated timestamp in ISO format"
+        }
+      },
+      "required": ["userId", "displayName"]
+    },
+    "UserStats": {
+      "title": "UserStats",
+      "description": "Player game statistics, trophies and achievements",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "The unique Firebase Auth UID of the user"
+        },
+        "gamesPlayed": {
+          "type": "number",
+          "description": "Total games played"
+        },
+        "wins": {
+          "type": "number",
+          "description": "Total wins"
+        },
+        "losses": {
+          "type": "number",
+          "description": "Total losses"
+        },
+        "ties": {
+          "type": "number",
+          "description": "Total ties"
+        },
+        "bestScore": {
+          "type": "number",
+          "description": "Lowest match penalty score recorded"
+        },
+        "totalPlayerScore": {
+          "type": "number",
+          "description": "Cumulative penalty points of the player"
+        },
+        "totalAIScore": {
+          "type": "number",
+          "description": "Cumulative penalty points of the AI"
+        },
+        "gamesCompleted": {
+          "type": "number",
+          "description": "Total Sets (Juegos) formed"
+        },
+        "sequencesCompleted": {
+          "type": "number",
+          "description": "Total Runs (Escaleras) formed"
+        },
+        "unlockedAchievements": {
+          "type": "array",
+          "description": "List of unlocked achievement IDs"
+        },
+        "coins": {
+          "type": "number",
+          "description": "Spendable shop points/coins earned from completed matches"
+        },
+        "purchasedItems": {
+          "type": "array",
+          "description": "List of purchased shop item IDs (skins, felts, avatars, stickers)"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Last update timestamp"
+        }
+      },
+      "required": ["userId", "gamesPlayed", "wins"]
+    },
+    "UserCloudSave": {
+      "title": "UserCloudSave",
+      "description": "Serialized active game state stored in cloud",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "The unique Firebase Auth UID of the user"
+        },
+        "gameStateJson": {
+          "type": "string",
+          "maxLength": 100000,
+          "description": "Serialized active game state JSON payload"
+        },
+        "roundNumber": {
+          "type": "number",
+          "description": "Current round number (1 to 9)"
+        },
+        "gameMode": {
+          "type": "string",
+          "maxLength": 30,
+          "description": "Game mode: clasico, muerte_subita, desafio_tiempo"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp of save"
+        }
+      },
+      "required": ["userId", "gameStateJson"]
+    },
+    "TournamentEntry": {
+      "title": "TournamentEntry",
+      "description": "Public global tournament leaderboard entry for a player",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "The unique Firebase Auth UID of the player"
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Public player name shown on the global leaderboard"
+        },
+        "avatarId": {
+          "type": "string",
+          "maxLength": 30,
+          "description": "Avatar identifier"
+        },
+        "wins": {
+          "type": "number",
+          "description": "Total matches won"
+        },
+        "gamesPlayed": {
+          "type": "number",
+          "description": "Total completed matches"
+        },
+        "bestScore": {
+          "type": "number",
+          "description": "Lowest penalty score recorded across 9 rounds"
+        },
+        "ratingPoints": {
+          "type": "number",
+          "description": "Global tournament ranking points (higher is better)"
+        },
+        "seasonId": {
+          "type": "string",
+          "maxLength": 16,
+          "description": "Weekly ISO season identifier (e.g. 2026-W51)"
+        },
+        "updatedAt": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "ISO timestamp of last leaderboard update"
+        }
+      },
+      "required": ["userId", "displayName", "avatarId", "wins", "gamesPlayed", "bestScore", "ratingPoints", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/profile/{docId}": {
+      "schema": "UserProfile",
+      "description": "Private user profile and skin preferences"
+    },
+    "/users/{userId}/stats/{docId}": {
+      "schema": "UserStats",
+      "description": "Cloud synchronized user game stats and trophies"
+    },
+    "/users/{userId}/cloudSave/{docId}": {
+      "schema": "UserCloudSave",
+      "description": "Active game cloud save slot"
+    },
+    "/tournament/{userId}": {
+      "schema": "TournamentEntry",
+      "description": "Public global tournament ranking leaderboard"
+    }
+  }
+}

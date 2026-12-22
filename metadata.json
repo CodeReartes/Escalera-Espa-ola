@@ -1,0 +1,6 @@
+{
+  "name": "Escalera Real: Naipes Españoles",
+  "description": "El auténtico y clásico juego de cartas de Escalera Española en 9 rondas: 1 vs 1 con IA estratégica, baraja de 50 naipes, estadísticas y tutorial completo.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
