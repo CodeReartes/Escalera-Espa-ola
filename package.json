@@ -17,6 +17,7 @@
     "android:apk": "npm run cap:sync && cd android && ./gradlew assembleDebug"
   },
   "dependencies": {
+    "@capacitor-firebase/authentication": "7",
     "@capacitor/android": "7",
     "@capacitor/cli": "7",
     "@capacitor/core": "7",

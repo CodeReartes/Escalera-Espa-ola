@@ -1,10 +1,12 @@
 import { initializeApp } from 'firebase/app';
+import { Capacitor } from '@capacitor/core';
+import { FirebaseAuthentication } from '@capacitor-firebase/authentication';
 import {
   getAuth,
   GoogleAuthProvider,
+  signInWithCredential,
   signInWithPopup,
   signOut as fbSignOut,
-  onAuthStateChanged,
   User,
 } from 'firebase/auth';
 import {
@@ -117,6 +119,19 @@ export async function testFirestoreConnection(): Promise<boolean> {
 // Cloud Auth Actions
 export async function loginWithGoogle(): Promise<User | null> {
   try {
+    if (Capacitor.isNativePlatform()) {
+      const nativeResult = await FirebaseAuthentication.signInWithGoogle();
+      const idToken = nativeResult.credential?.idToken;
+      if (!idToken) {
+        throw new Error(
+          'No se recibió el token de Google. Verifica google-services.json y la huella SHA-1 en Firebase Console.'
+        );
+      }
+      const credential = GoogleAuthProvider.credential(idToken);
+      const userCredential = await signInWithCredential(auth, credential);
+      return userCredential.user;
+    }
+
     const result = await signInWithPopup(auth, googleProvider);
     return result.user;
   } catch (error) {
@@ -127,6 +142,9 @@ export async function loginWithGoogle(): Promise<User | null> {
 
 export async function logoutFirebase(): Promise<void> {
   try {
+    if (Capacitor.isNativePlatform()) {
+      await FirebaseAuthentication.signOut().catch(() => {});
+    }
     await fbSignOut(auth);
   } catch (error) {
     console.error('Logout Error:', error);

@@ -1616,9 +1616,30 @@ export const GameBoard: React.FC<GameBoardProps> = ({
                 </button>
               )}
 
-              {/* Compact landscape inline Bajar / Descartar placed right next to timer (always accessible) */}
+              {/* Compact landscape inline Descartar / Bajar placed right next to timer (always accessible) */}
               {isCompactLandscape && !isRoundOver && (
                 <div className="flex items-center gap-1 ml-1 shrink-0">
+                  <button
+                    type="button"
+                    id="btn-action-discard-inline"
+                    onClick={onDiscardSelected}
+                    disabled={!canDiscard}
+                    title={
+                      !hasDrawnThisTurn
+                        ? 'Debes robar antes de descartar'
+                        : selectedCards.length !== 1
+                        ? 'Selecciona exactamente 1 carta de tu mano para descartar'
+                        : 'Descartar la carta seleccionada para terminar tu turno'
+                    }
+                    className={`px-2.5 py-0.5 sm:py-1 rounded-md text-[10.5px] font-semibold flex items-center gap-1 whitespace-nowrap transition-colors ${
+                      canDiscard
+                        ? 'studio-btn-primary cursor-pointer'
+                        : 'bg-[#1a1d21] border border-white/[0.08] text-[#5c636c] cursor-not-allowed'
+                    }`}
+                  >
+                    <span>Descartar{selectedCards.length === 1 ? ' (1)' : ''}</span>
+                  </button>
+
                   {!playerHasMelded ? (
                     <button
                       type="button"
@@ -1677,27 +1698,6 @@ export const GameBoard: React.FC<GameBoardProps> = ({
                       <span>Bajado ({objective.code})</span>
                     </button>
                   )}
-
-                  <button
-                    type="button"
-                    id="btn-action-discard-inline"
-                    onClick={onDiscardSelected}
-                    disabled={!canDiscard}
-                    title={
-                      !hasDrawnThisTurn
-                        ? 'Debes robar antes de descartar'
-                        : selectedCards.length !== 1
-                        ? 'Selecciona exactamente 1 carta de tu mano para descartar'
-                        : 'Descartar la carta seleccionada para terminar tu turno'
-                    }
-                    className={`px-2.5 py-0.5 sm:py-1 rounded-md text-[10.5px] font-semibold flex items-center gap-1 whitespace-nowrap transition-colors ${
-                      canDiscard
-                        ? 'studio-btn-primary cursor-pointer'
-                        : 'bg-[#1a1d21] border border-white/[0.08] text-[#5c636c] cursor-not-allowed'
-                    }`}
-                  >
-                    <span>Descartar{selectedCards.length === 1 ? ' (1)' : ''}</span>
-                  </button>
                 </div>
               )}
 
@@ -2195,7 +2195,29 @@ export const GameBoard: React.FC<GameBoardProps> = ({
               </>
             )}
 
-            {!isCompactLandscape && (<>{!playerHasMelded ? (
+            {!isCompactLandscape && (<>
+            <button
+              type="button"
+              id="btn-action-discard"
+              onClick={onDiscardSelected}
+              disabled={!canDiscard}
+              title={
+                !hasDrawnThisTurn
+                  ? 'Debes robar antes de descartar'
+                  : selectedCards.length !== 1
+                  ? 'Selecciona exactamente 1 carta de tu mano para descartar'
+                  : 'Descartar la carta seleccionada para terminar tu turno'
+              }
+              className={`${isCompactLandscape ? 'py-1.5 px-2 text-[11px]' : 'py-2.5 px-3 text-[12px]'} rounded-lg font-semibold flex items-center justify-center gap-1.5 transition-colors ${
+                canDiscard
+                  ? 'studio-btn-primary cursor-pointer'
+                  : 'bg-[#1a1d21] border border-white/[0.05] text-[#5c636c] cursor-not-allowed'
+              }`}
+            >
+              <span>Descartar{selectedCards.length === 1 ? ' (1)' : ''}</span>
+            </button>
+
+            {!playerHasMelded ? (
               <button
                 type="button"
                 id="btn-action-meld"
@@ -2253,10 +2275,13 @@ export const GameBoard: React.FC<GameBoardProps> = ({
                 <span>Bajado ({objective.code})</span>
               </button>
             )}
-
+            </>)}
+          </div>
+        ) : !isCompactLandscape && !showActionButtons && !isRoundOver ? (
+          <div className="grid gap-1.5 shrink-0 grid-cols-2">
             <button
               type="button"
-              id="btn-action-discard"
+              id="btn-tactile-discard"
               onClick={onDiscardSelected}
               disabled={!canDiscard}
               title={
@@ -2266,7 +2291,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({
                   ? 'Selecciona exactamente 1 carta de tu mano para descartar'
                   : 'Descartar la carta seleccionada para terminar tu turno'
               }
-              className={`${isCompactLandscape ? 'py-1.5 px-2 text-[11px]' : 'py-2.5 px-3 text-[12px]'} rounded-lg font-semibold flex items-center justify-center gap-1.5 transition-colors ${
+              className={`py-2.5 px-3 text-[12px] rounded-lg font-semibold flex items-center justify-center gap-1.5 transition-colors ${
                 canDiscard
                   ? 'studio-btn-primary cursor-pointer'
                   : 'bg-[#1a1d21] border border-white/[0.05] text-[#5c636c] cursor-not-allowed'
@@ -2274,10 +2299,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({
             >
               <span>Descartar{selectedCards.length === 1 ? ' (1)' : ''}</span>
             </button>
-            </>)}
-          </div>
-        ) : !isCompactLandscape && !showActionButtons && !isRoundOver ? (
-          <div className="grid gap-1.5 shrink-0 grid-cols-2">
+
             {!playerHasMelded ? (
               <button
                 type="button"
@@ -2329,27 +2351,6 @@ export const GameBoard: React.FC<GameBoardProps> = ({
                 <span>Bajado ({objective.code})</span>
               </button>
             )}
-
-            <button
-              type="button"
-              id="btn-tactile-discard"
-              onClick={onDiscardSelected}
-              disabled={!canDiscard}
-              title={
-                !hasDrawnThisTurn
-                  ? 'Debes robar antes de descartar'
-                  : selectedCards.length !== 1
-                  ? 'Selecciona exactamente 1 carta de tu mano para descartar'
-                  : 'Descartar la carta seleccionada para terminar tu turno'
-              }
-              className={`py-2.5 px-3 text-[12px] rounded-lg font-semibold flex items-center justify-center gap-1.5 transition-colors ${
-                canDiscard
-                  ? 'studio-btn-primary cursor-pointer'
-                  : 'bg-[#1a1d21] border border-white/[0.05] text-[#5c636c] cursor-not-allowed'
-              }`}
-            >
-              <span>Descartar{selectedCards.length === 1 ? ' (1)' : ''}</span>
-            </button>
           </div>
         ) : null}
       </div>

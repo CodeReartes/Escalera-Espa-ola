@@ -1067,6 +1067,25 @@ export const MultiplayerGameBoard: React.FC<MultiplayerGameBoardProps> = ({
 
               {isCompactLandscape && !isRoundOver && (
                 <div className="flex items-center gap-1 ml-1 shrink-0">
+                  <button
+                    type="button"
+                    id="btn-multi-discard-inline"
+                    onClick={() => {
+                      if (singleSelectedCard) {
+                        onDiscardCard(singleSelectedCard.id);
+                        setSelectedCardIds([]);
+                      }
+                    }}
+                    disabled={!canDiscard}
+                    className={`px-2.5 py-0.5 sm:py-1 rounded-md text-[10.5px] font-semibold flex items-center gap-1 whitespace-nowrap transition-colors ${
+                      canDiscard
+                        ? 'studio-btn-primary cursor-pointer'
+                        : 'bg-[#1a1d21] border border-white/[0.08] text-[#5c636c] cursor-not-allowed'
+                    }`}
+                  >
+                    <span>Descartar{selectedCards.length === 1 ? ' (1)' : ''}</span>
+                  </button>
+
                   {!myHasMelded ? (
                     <button
                       type="button"
@@ -1116,25 +1135,6 @@ export const MultiplayerGameBoard: React.FC<MultiplayerGameBoardProps> = ({
                       <span>Bajado ({currentObjective.code})</span>
                     </button>
                   )}
-
-                  <button
-                    type="button"
-                    id="btn-multi-discard-inline"
-                    onClick={() => {
-                      if (singleSelectedCard) {
-                        onDiscardCard(singleSelectedCard.id);
-                        setSelectedCardIds([]);
-                      }
-                    }}
-                    disabled={!canDiscard}
-                    className={`px-2.5 py-0.5 sm:py-1 rounded-md text-[10.5px] font-semibold flex items-center gap-1 whitespace-nowrap transition-colors ${
-                      canDiscard
-                        ? 'studio-btn-primary cursor-pointer'
-                        : 'bg-[#1a1d21] border border-white/[0.08] text-[#5c636c] cursor-not-allowed'
-                    }`}
-                  >
-                    <span>Descartar{selectedCards.length === 1 ? ' (1)' : ''}</span>
-                  </button>
                 </div>
               )}
             </div>
@@ -1396,6 +1396,27 @@ export const MultiplayerGameBoard: React.FC<MultiplayerGameBoardProps> = ({
             <span>Robar pozo</span>
           </button>
 
+          {!isCompactLandscape && (
+            <button
+              type="button"
+              id="btn-multi-discard"
+              onClick={() => {
+                if (singleSelectedCard) {
+                  onDiscardCard(singleSelectedCard.id);
+                  setSelectedCardIds([]);
+                }
+              }}
+              disabled={!canDiscard}
+              className={`py-2.5 px-3 text-[12px] rounded-lg font-semibold flex items-center justify-center gap-1.5 transition-colors ${
+                canDiscard
+                  ? 'studio-btn-primary cursor-pointer'
+                  : 'bg-[#1a1d21] border border-white/[0.05] text-[#5c636c] cursor-not-allowed'
+              }`}
+            >
+              <span>Descartar{selectedCards.length === 1 ? ' (1)' : ''}</span>
+            </button>
+          )}
+
           {!isCompactLandscape && (!myHasMelded ? (
             <button
               type="button"
@@ -1441,11 +1462,12 @@ export const MultiplayerGameBoard: React.FC<MultiplayerGameBoardProps> = ({
               <span>Bajado ({currentObjective.code})</span>
             </button>
           ))}
-
-          {!isCompactLandscape && (
+        </div>
+        ) : !isCompactLandscape && !isRoundOver ? (
+          <div className="grid gap-1.5 shrink-0 grid-cols-2">
             <button
               type="button"
-              id="btn-multi-discard"
+              id="btn-multi-tactile-discard"
               onClick={() => {
                 if (singleSelectedCard) {
                   onDiscardCard(singleSelectedCard.id);
@@ -1461,10 +1483,7 @@ export const MultiplayerGameBoard: React.FC<MultiplayerGameBoardProps> = ({
             >
               <span>Descartar{selectedCards.length === 1 ? ' (1)' : ''}</span>
             </button>
-          )}
-        </div>
-        ) : !isCompactLandscape && !isRoundOver ? (
-          <div className="grid gap-1.5 shrink-0 grid-cols-2">
+
             {!myHasMelded ? (
               <button
                 type="button"
@@ -1510,25 +1529,6 @@ export const MultiplayerGameBoard: React.FC<MultiplayerGameBoardProps> = ({
                 <span>Bajado ({currentObjective.code})</span>
               </button>
             )}
-
-            <button
-              type="button"
-              id="btn-multi-tactile-discard"
-              onClick={() => {
-                if (singleSelectedCard) {
-                  onDiscardCard(singleSelectedCard.id);
-                  setSelectedCardIds([]);
-                }
-              }}
-              disabled={!canDiscard}
-              className={`py-2.5 px-3 text-[12px] rounded-lg font-semibold flex items-center justify-center gap-1.5 transition-colors ${
-                canDiscard
-                  ? 'studio-btn-primary cursor-pointer'
-                  : 'bg-[#1a1d21] border border-white/[0.05] text-[#5c636c] cursor-not-allowed'
-              }`}
-            >
-              <span>Descartar{selectedCards.length === 1 ? ' (1)' : ''}</span>
-            </button>
           </div>
         ) : null}
       </div>
