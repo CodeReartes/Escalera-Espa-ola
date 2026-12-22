@@ -1266,10 +1266,10 @@ export const GameBoard: React.FC<GameBoardProps> = ({
                 !isCompactLandscape && handLayout === 'grid' && playerHand.length > 6;
               const deckCardW = isCompactLandscape
                 ? Math.max(
-                    66,
+                    60,
                     Math.min(
-                      98,
-                      Math.floor((tableSize.height - 36) * (360 / 537))
+                      96,
+                      Math.floor((tableSize.height - 44) * (360 / 537))
                     )
                   )
                 : playerCount === 4
