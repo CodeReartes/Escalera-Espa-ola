@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Check, Copy, Download, QrCode, X } from 'lucide-react';
 import QRCode from 'qrcode';
+import { rawBaseUrl } from '../utils/apiConfig';
 
 interface ShareQRModalProps {
   isOpen: boolean;
@@ -10,6 +11,7 @@ interface ShareQRModalProps {
 
 const DEFAULT_SHARE_URL =
   (import.meta.env.VITE_APP_URL || '').trim() ||
+  rawBaseUrl ||
   'https://ais-pre-3tsbydm4h6reqydes55wny-201565432681.us-west1.run.app';
 
 export const ShareQRModal: React.FC<ShareQRModalProps> = ({

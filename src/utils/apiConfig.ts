@@ -6,7 +6,17 @@
  *   so REST and WebSocket traffic connect directly to the live multiplayer server.
  */
 
-const rawBaseUrl = (import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\/+$/, '');
+function normalizeBaseUrl(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return '';
+  try {
+    return new URL(trimmed).origin;
+  } catch {
+    return trimmed.split(/[?#]/)[0].replace(/\/+$/, '');
+  }
+}
+
+export const rawBaseUrl = normalizeBaseUrl(import.meta.env.VITE_API_BASE_URL || '');
 
 export function isApkWithoutServerUrl(): boolean {
   if (rawBaseUrl) return false;
