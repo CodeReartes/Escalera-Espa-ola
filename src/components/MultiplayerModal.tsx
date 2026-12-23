@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { X, AlertCircle, Play, Lock, Globe, RefreshCw, Search, Users } from 'lucide-react';
 import { AudioManager } from '../utils/AudioManager';
 import { useIsCompactLandscape } from '../hooks/useIsCompactLandscape';
-import { getApiUrl, isApkWithoutServerUrl } from '../utils/apiConfig';
+import { getApiUrl, getMultiplayerConnectErrorMessage } from '../utils/apiConfig';
 import { PublicRoomSummary } from '../types';
 
 export interface SavedRoomBannerInfo {
@@ -74,11 +74,11 @@ export const MultiplayerModal: React.FC<MultiplayerModalProps> = ({
         setPublicRooms(data.rooms);
       }
     } catch {
-      if (isApkWithoutServerUrl()) {
-        setLocalError(
-          'En el APK falta configurar VITE_API_BASE_URL en .env con la URL HTTPS pública de tu servidor.'
-        );
-      }
+      setLocalError(
+        getMultiplayerConnectErrorMessage(
+          'No se pudo conectar al servidor online. Si estaba en reposo, esperá unos segundos y volvé a intentar.'
+        )
+      );
     } finally {
       setLoadingPublic(false);
     }

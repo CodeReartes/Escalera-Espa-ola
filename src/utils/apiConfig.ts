@@ -6,6 +6,8 @@
  *   so REST and WebSocket traffic connect directly to the live multiplayer server.
  */
 
+const DEFAULT_APK_API_BASE_URL = 'https://escalera-espa-ola.onrender.com';
+
 function normalizeBaseUrl(raw: string): string {
   const trimmed = raw.trim();
   if (!trimmed) return '';
@@ -18,36 +20,50 @@ function normalizeBaseUrl(raw: string): string {
 
 export const rawBaseUrl = normalizeBaseUrl(import.meta.env.VITE_API_BASE_URL || '');
 
-export function isApkWithoutServerUrl(): boolean {
-  if (rawBaseUrl) return false;
+function isNativeCapacitorRuntime(): boolean {
   if (typeof window === 'undefined') return false;
   const proto = window.location.protocol;
   const host = window.location.hostname;
-  const isCapacitor = proto === 'capacitor:' || proto === 'ionic:' || Boolean((window as any).Capacitor?.isNativePlatform?.());
+  const isCapacitor =
+    proto === 'capacitor:' ||
+    proto === 'ionic:' ||
+    Boolean((window as any).Capacitor?.isNativePlatform?.());
   const isNativeLocalhost = (host === 'localhost' || host === '127.0.0.1') && !window.location.port;
   return isCapacitor || isNativeLocalhost;
 }
 
+export function getEffectiveBaseUrl(): string {
+  if (rawBaseUrl) return rawBaseUrl;
+  if (isNativeCapacitorRuntime()) return DEFAULT_APK_API_BASE_URL;
+  return '';
+}
+
+export function isApkWithoutServerUrl(): boolean {
+  return isNativeCapacitorRuntime() && !getEffectiveBaseUrl();
+}
+
 export function getMultiplayerConnectErrorMessage(defaultMsg: string): string {
   if (isApkWithoutServerUrl()) {
-    return 'En el APK falta configurar VITE_API_BASE_URL en .env con la URL HTTPS pública de tu servidor.';
+    return 'No se encontró la URL del servidor multijugador en el APK.';
   }
   return defaultMsg;
 }
 
 export function getApiUrl(path: string): string {
   const normalizedPath = path.startsWith('/') ? path : `/${path}`;
-  return rawBaseUrl ? `${rawBaseUrl}${normalizedPath}` : normalizedPath;
+  const baseUrl = getEffectiveBaseUrl();
+  return baseUrl ? `${baseUrl}${normalizedPath}` : normalizedPath;
 }
 
 export function getMultiplayerWsUrl(): string {
-  if (rawBaseUrl) {
+  const baseUrl = getEffectiveBaseUrl();
+  if (baseUrl) {
     try {
-      const parsed = new URL(rawBaseUrl);
+      const parsed = new URL(baseUrl);
       const wsProtocol = parsed.protocol === 'https:' ? 'wss:' : 'ws:';
       return `${wsProtocol}//${parsed.host}/ws/multiplayer`;
     } catch {
-      // Fallback to current origin if VITE_API_BASE_URL is malformed
+      // Fallback to current origin if base URL is malformed
     }
   }
   const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
