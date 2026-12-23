@@ -769,7 +769,7 @@ function executeRoomAction(room: Room, playerId: string, msg: any): ActionResult
 
 async function startServer() {
   const app = express();
-  const PORT = 3000;
+  const PORT = Number(process.env.PORT) || 3000;
   const server = http.createServer(app);
 
   // Server-authoritative turn timer: auto-draw & auto-discard if a player is absent/times out
@@ -1267,8 +1267,9 @@ async function startServer() {
     });
   });
 
-  // Vite integration
-  if (process.env.NODE_ENV !== 'production') {
+  // Vite integration (dev only; bundled dist/server.cjs always serves dist/)
+  const isRunningBuiltServer = path.basename(process.argv[1] || '').endsWith('.cjs');
+  if (process.env.NODE_ENV !== 'production' && !isRunningBuiltServer) {
     const vite = await createViteServer({
       server: {
         middlewareMode: true,
