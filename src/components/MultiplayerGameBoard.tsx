@@ -17,7 +17,6 @@ import {
   BookOpen,
   Check,
   ChevronDown,
-  ChevronRight,
   ChevronUp,
   Clock,
   Eye,
@@ -26,10 +25,8 @@ import {
   Maximize2,
   Minimize2,
   PlusCircle,
-  RotateCcw,
   SlidersHorizontal,
   Smile,
-  Trophy,
   WifiOff,
   X,
 } from 'lucide-react';
@@ -44,6 +41,9 @@ import { SaveManager } from '../utils/SaveManager';
 import { FloatingStickerBanner } from './StickerOverlay';
 import { GAME_STICKERS, getStickerById, getUnlockedStickers } from '../config/StickersConfig';
 import { DealingAnimationOverlay } from './DealingAnimationOverlay';
+import { DiscardPileModal } from './DiscardPileModal';
+import { MultiplayerRoundEndModal } from './MultiplayerRoundEndModal';
+import { RivalTurnBanner } from './RivalTurnBanner';
 
 interface MultiplayerGameBoardProps {
   roomState: MultiplayerRoomState;
@@ -248,6 +248,7 @@ export const MultiplayerGameBoard: React.FC<MultiplayerGameBoardProps> = ({
   const me = roomState.players.find((p) => p.id === myPlayerId);
   const rivals = roomState.players.filter((p) => p.id !== myPlayerId);
   const rival = rivals[0];
+  const activeTurnPlayer = roomState.players.find((p) => p.id === roomState.currentTurnId);
   const myHasMelded = me?.hasMelded || false;
   const isRoundOver = roomState.status === 'round_end' || roomState.status === 'game_end';
 
@@ -582,8 +583,8 @@ export const MultiplayerGameBoard: React.FC<MultiplayerGameBoardProps> = ({
         {/* 1. UNIFIED TABLE & TOP BAR */}
         <div
           id="multi-table-panel"
-          className={`felt-table-surface felt-theme-${settings?.tableFeltTheme || 'verde_esmeralda'} relative flex-1 min-h-0 flex flex-col rounded-xl border transition-colors overflow-hidden ${
-            !isMyTurn && !isRoundOver ? 'border-[#7cb2c8]/50' : 'border-white/[0.09]'
+          className={`felt-table-surface felt-theme-${settings?.tableFeltTheme || 'verde_esmeralda'} relative flex-1 min-h-0 flex flex-col rounded-xl border transition-all overflow-hidden ${
+            !isMyTurn && !isRoundOver ? 'felt-table-rival-turn' : 'border-white/[0.09]'
           }`}
         >
           {/* Compact peek tab when header is collapsed */}
@@ -890,7 +891,7 @@ export const MultiplayerGameBoard: React.FC<MultiplayerGameBoardProps> = ({
             <div
               ref={tableMeldsDropRef}
               id="multi-table-melds-drop-zone"
-              className={`min-w-0 flex-1 min-h-0 flex flex-col px-1.5 transition-colors ${
+              className={`relative min-w-0 flex-1 min-h-0 flex flex-col px-1.5 transition-colors ${
                 normalizedTableCombinations.length === 0
                   ? 'justify-center items-center overflow-hidden py-1'
                   : isCompactLandscape
@@ -902,6 +903,12 @@ export const MultiplayerGameBoard: React.FC<MultiplayerGameBoardProps> = ({
                   : ''
               }`}
             >
+              <RivalTurnBanner
+                visible={!isMyTurn && isPlayingRoom && !isRoundOver}
+                rivalName={activeTurnPlayer?.name || rival?.name || 'Rival'}
+                isCompactLandscape={isCompactLandscape}
+                isDisconnected={Boolean(activeTurnPlayer && !activeTurnPlayer.connected)}
+              />
               <TableMeldsContainer
                 playerCount={activePlayerCount}
                 tableCombinations={normalizedTableCombinations}
@@ -1049,7 +1056,7 @@ export const MultiplayerGameBoard: React.FC<MultiplayerGameBoardProps> = ({
         <div
           className={`studio-tray-3d relative z-20 shrink-0 rounded-xl border transition-all overflow-visible ${
             isCompactLandscape ? 'px-1.5 py-1' : 'px-1.5 py-1.5 sm:px-2.5 sm:py-2'
-          } ${isMyTurn ? 'border-[#e7a63e]/50' : 'border-white/[0.08]'}`}
+          } ${isMyTurn ? 'studio-tray-my-turn' : 'border-white/[0.08]'}`}
         >
           {/* Hand Header */}
           <div className={`flex items-center justify-between px-1 gap-1.5 ${isCompactLandscape ? 'mb-0.5' : 'mb-1'}`}>
@@ -1582,101 +1589,16 @@ export const MultiplayerGameBoard: React.FC<MultiplayerGameBoardProps> = ({
 
       {/* Round End / Game End Overlay */}
       {isRoundOver && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0b0d0e]/85 backdrop-blur-sm animate-fadeIn">
-          <div className="studio-panel rounded-xl border border-white/[0.09] max-w-sm w-full overflow-hidden shadow-[0_24px_60px_rgba(0,0,0,0.75)]">
-            <div className="px-4 py-3 bg-[#16191c] border-b border-white/[0.06] flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Trophy className="w-4 h-4 text-[#e7a63e]" />
-                <h3 className="text-[14px] font-semibold text-[#e8eaed]">
-                  {roomState.status === 'game_end'
-                    ? 'Partida finalizada'
-                    : `Ronda ${roomState.roundNumber}/9 terminada`}
-                </h3>
-              </div>
-              <span className="text-[11px] text-[#8d949e] font-mono">{currentObjective.code}</span>
-            </div>
-
-            <div className="p-4 space-y-3">
-              {roomState.lastAction?.description && (
-                <p className="text-[12px] text-[#cfd4da]">{roomState.lastAction.description}</p>
-              )}
-
-              <div className="space-y-1.5">
-                {[...roomState.players]
-                  .sort((a, b) => a.score - b.score)
-                  .map((p, idx) => {
-                    const isMe = p.id === myPlayerId;
-                    const latestRound =
-                      roomState.roundScoresHistory?.[roomState.roundScoresHistory.length - 1];
-                    const detail = latestRound?.playersDetails?.find((d) => d.id === p.id);
-                    return (
-                      <div
-                        key={p.id}
-                        className={`p-2.5 rounded-lg border flex items-center justify-between ${
-                          idx === 0
-                            ? 'bg-[#211d17] border-[#e7a63e]/45'
-                            : 'bg-[#171c20] border-white/[0.06]'
-                        }`}
-                      >
-                        <div className="flex items-center gap-2 min-w-0">
-                          <span className="text-[12px] font-semibold text-[#e8eaed] truncate">
-                            {p.name} {isMe ? '(Tú)' : ''}
-                          </span>
-                          {detail && (
-                            <span className="text-[11px] text-[#8d949e] tabular-nums">
-                              +{detail.roundScore} pts
-                            </span>
-                          )}
-                        </div>
-                        <span className="text-[13px] font-semibold text-[#e7a63e] tabular-nums">
-                          {p.score} pts
-                        </span>
-                      </div>
-                    );
-                  })}
-              </div>
-            </div>
-
-            <div className="px-4 py-3 bg-[#16191c] border-t border-white/[0.06] flex flex-col gap-2">
-              {roomState.status === 'round_end' ? (
-                isHost ? (
-                  <button
-                    type="button"
-                    onClick={onNextRound}
-                    className="studio-btn-primary w-full py-2.5 rounded-lg text-[13px] font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
-                  >
-                    <span>Siguiente ronda ({roomState.roundNumber + 1}/9)</span>
-                    <ChevronRight className="w-4 h-4" />
-                  </button>
-                ) : (
-                  <p className="text-center text-[12px] text-[#9aa2ac] py-1">
-                    Esperando a que {roomState.players.find((p) => p.isHost)?.name || rival?.name || 'el anfitrión'} pase a la ronda siguiente…
-                  </p>
-                )
-              ) : (
-                <>
-                  {isHost && onRematch && (
-                    <button
-                      type="button"
-                      onClick={onRematch}
-                      className="studio-btn-primary w-full py-2.5 rounded-lg text-[13px] font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
-                    >
-                      <RotateCcw className="w-4 h-4" />
-                      <span>Jugar revancha</span>
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={onLeaveRoom}
-                    className="studio-btn-secondary w-full py-2 rounded-lg text-[12.5px] font-medium cursor-pointer"
-                  >
-                    Volver al menú
-                  </button>
-                </>
-              )}
-            </div>
-          </div>
-        </div>
+        <MultiplayerRoundEndModal
+          roomState={roomState}
+          myPlayerId={myPlayerId}
+          isHost={isHost}
+          currentObjective={currentObjective}
+          rivalName={rival?.name}
+          onNextRound={onNextRound}
+          onRematch={onRematch}
+          onLeaveRoom={onLeaveRoom}
+        />
       )}
 
       {/* Leave Confirmation */}
@@ -1719,45 +1641,12 @@ export const MultiplayerGameBoard: React.FC<MultiplayerGameBoardProps> = ({
       )}
 
       {/* Discard Pile Modal */}
-      {showDiscardModal && (
-        <div
-          onClick={() => setShowDiscardModal(false)}
-          className="fixed inset-0 z-[75] bg-[#0b0d0e]/80 backdrop-blur-sm flex items-center justify-center p-3"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="studio-panel w-full max-w-md max-h-[85dvh] flex flex-col rounded-xl border border-white/[0.08] overflow-hidden"
-          >
-            <div className="flex items-center justify-between px-4 py-3 bg-[#16191c] border-b border-white/[0.06]">
-              <h3 className="text-[14px] font-semibold text-[#e8eaed]">
-                Pozo ({roomState.discardPile.length})
-              </h3>
-              <button
-                type="button"
-                onClick={() => setShowDiscardModal(false)}
-                className="w-7 h-7 rounded-md bg-white/[0.04] hover:bg-white/[0.09] text-[#9aa2ac] flex items-center justify-center cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="flex-1 min-h-0 overflow-y-auto p-3.5 bg-[#141719]">
-              <div className="grid grid-cols-4 gap-2.5 justify-items-center">
-                {[...roomState.discardPile].reverse().map((card, idx) => (
-                  <SpanishCard
-                    key={`${card.id}_mp_${idx}`}
-                    card={card}
-                    disableLift
-                    size="custom"
-                    className={`w-15 aspect-[360/537] rounded-lg shadow-md pointer-events-none ${
-                      idx === 0 ? 'ring-2 ring-[#7cb2c8]' : ''
-                    }`}
-                  />
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      <DiscardPileModal
+        isOpen={showDiscardModal}
+        discardPile={roomState.discardPile}
+        onClose={() => setShowDiscardModal(false)}
+        keyPrefix="mp"
+      />
 
       <RoundBreakdownModal
         isOpen={showBreakdownModal}

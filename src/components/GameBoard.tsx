@@ -45,6 +45,8 @@ import { AudioManager } from '../utils/AudioManager';
 import { getTurnTimeLimitSeconds } from '../config/GameRulesConfig';
 import { StickerPickerPopover, FloatingStickerBanner } from './StickerOverlay';
 import { DealingAnimationOverlay } from './DealingAnimationOverlay';
+import { DiscardPileModal } from './DiscardPileModal';
+import { RivalTurnBanner } from './RivalTurnBanner';
 import { GAME_STICKERS, GameSticker } from '../config/StickersConfig';
 
 interface GameBoardProps {
@@ -950,8 +952,8 @@ export const GameBoard: React.FC<GameBoardProps> = ({
         <div
           ref={tablePanelRef}
           id="table-board-panel"
-          className={`felt-table-surface felt-theme-${settings.tableFeltTheme || 'verde_esmeralda'} relative flex-1 min-h-0 flex flex-col rounded-xl border transition-colors overflow-hidden ${
-            !isPlayerTurn && !isRoundOver ? 'border-[#7cb2c8]/50' : 'border-white/[0.09]'
+          className={`felt-table-surface felt-theme-${settings.tableFeltTheme || 'verde_esmeralda'} relative flex-1 min-h-0 flex flex-col rounded-xl border transition-all overflow-hidden ${
+            !isPlayerTurn && !isRoundOver ? 'felt-table-rival-turn' : 'border-white/[0.09]'
           }`}
           style={{ backgroundColor: activeTableBg }}
         >
@@ -1224,7 +1226,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({
             <div
               ref={tableMeldsDropRef}
               id="table-melds-drop-zone"
-              className={`min-w-0 flex-1 min-h-0 flex flex-col px-1.5 transition-colors rounded-t-xl ${
+              className={`relative min-w-0 flex-1 min-h-0 flex flex-col px-1.5 transition-colors rounded-t-xl ${
                 tableCombinations.length === 0
                   ? 'justify-center items-center overflow-hidden touch-none overscroll-none py-1'
                   : isCompactLandscape
@@ -1236,6 +1238,11 @@ export const GameBoard: React.FC<GameBoardProps> = ({
                   : ''
               }`}
             >
+              <RivalTurnBanner
+                visible={!isPlayerTurn && !isRoundOver}
+                rivalName={activeOpp?.name || opponents[0]?.name || 'Rival'}
+                isCompactLandscape={isCompactLandscape}
+              />
               <TableMeldsContainer
                 playerCount={playerCount}
                 tableCombinations={tableCombinations}
@@ -1559,7 +1566,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({
               : drawDragState
               ? 'border-[#7cb2c8]/80 ring-2 ring-dashed ring-[#7cb2c8]/65'
               : isPlayerTurn && !isRoundOver
-              ? 'border-[#e7a63e]/50'
+              ? 'studio-tray-my-turn'
               : 'border-white/[0.08]'
           }`}
         >
@@ -2458,79 +2465,13 @@ export const GameBoard: React.FC<GameBoardProps> = ({
       />
 
       {/* Discard Pile Inspector Modal */}
-      {showDiscardModal && (
-        <div
-          onClick={() => setShowDiscardModal(false)}
-          className="fixed inset-0 z-[75] bg-[#0b0d0e]/80 backdrop-blur-sm flex items-center justify-center p-3"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="studio-panel w-full max-w-md max-h-[85dvh] flex flex-col rounded-xl border border-white/[0.08] shadow-[0_24px_60px_rgba(0,0,0,0.65)] overflow-hidden"
-          >
-            <div className="flex items-center justify-between gap-2 px-4 py-3 bg-[#16191c] border-b border-white/[0.06] shrink-0">
-              <div className="min-w-0">
-                <h3 className="text-[14px] font-semibold text-[#e8eaed] truncate">
-                  Pozo <span className="text-[#8d949e] font-normal tabular-nums">({discardPile.length})</span>
-                </h3>
-                <p className="text-[11px] text-[#7f8791]">
-                  Ordenado desde la última carta descartada
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowDiscardModal(false)}
-                aria-label="Cerrar pozo"
-                className="w-7 h-7 rounded-md bg-white/[0.04] hover:bg-white/[0.09] border border-white/[0.06] text-[#9aa2ac] hover:text-[#e8eaed] flex items-center justify-center cursor-pointer shrink-0"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="flex-1 min-h-0 overflow-y-auto p-3.5 bg-[#141719]">
-              {discardPile.length === 0 ? (
-                <div className="text-center text-[12px] text-[#7f8791] py-8">
-                  El pozo está vacío.
-                </div>
-              ) : (
-                <div className="grid grid-cols-4 gap-2.5 justify-items-center">
-                  {[...discardPile].reverse().map((card, revIdx) => (
-                    <div key={`${card.id}_pozo_${revIdx}`} className="flex flex-col items-center gap-1">
-                      <div className="relative">
-                        <SpanishCard
-                          card={card}
-                          disableLift
-                          size="custom"
-                          className={`w-15 sm:w-17 aspect-[360/537] rounded-lg shadow-md pointer-events-none ${
-                            revIdx === 0 ? 'ring-2 ring-[#7cb2c8]' : ''
-                          }`}
-                        />
-                        {revIdx === 0 && (
-                          <span className="absolute -top-1.5 left-1/2 -translate-x-1/2 px-1.5 py-[1px] rounded bg-[#7cb2c8] text-[#111518] text-[8px] font-semibold uppercase tracking-wide whitespace-nowrap">
-                            Tope
-                          </span>
-                        )}
-                      </div>
-                      <span className="text-[9.5px] text-[#9aa2ac] text-center leading-tight">
-                        {getCardFullName(card).split(' (')[0]}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            <div className="px-4 py-3 bg-[#16191c] border-t border-white/[0.06] shrink-0">
-              <button
-                type="button"
-                onClick={() => setShowDiscardModal(false)}
-                className="studio-btn-primary w-full py-2.5 rounded-lg text-[13px] font-semibold cursor-pointer"
-              >
-                Cerrar
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <DiscardPileModal
+        isOpen={showDiscardModal}
+        discardPile={discardPile}
+        onClose={() => setShowDiscardModal(false)}
+        getCardLabel={(card) => getCardFullName(card).split(' (')[0]}
+        keyPrefix="pozo"
+      />
 
       {showDealAnim && !isRoundOver && (
         <DealingAnimationOverlay

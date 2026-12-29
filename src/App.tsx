@@ -35,6 +35,7 @@ import { AchievementNotification } from './components/AchievementNotification';
 import { Achievement } from './config/AchievementsConfig';
 import { getApiUrl, getMultiplayerWsUrl, getMultiplayerConnectErrorMessage } from './utils/apiConfig';
 import { extractRoomCodeFromUrl } from './utils/roomShare';
+import { formatCardName, mergeOrderedHand } from './utils/gameHelpers';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { auth, publishTournamentScore, saveStatsToCloud } from './lib/firebase';
 import { calculateMatchReward } from './config/ShopConfig';
@@ -84,29 +85,6 @@ const TournamentModal = lazy(() =>
 const ShopModal = lazy(() =>
   import('./components/ShopModal').then((m) => ({ default: m.ShopModal }))
 );
-
-function formatCardName(card: Card): string {
-  if (card.isJoker) return 'Comodín';
-  const rank =
-    card.value === 1
-      ? 'As'
-      : card.value === 10
-      ? 'Sota'
-      : card.value === 11
-      ? 'Caballo'
-      : card.value === 12
-      ? 'Rey'
-      : `${card.value}`;
-  return `${rank} de ${card.suit}`;
-}
-
-function mergeOrderedHand(prevHand: Card[], nextHand: Card[]): Card[] {
-  const nextById = new Map(nextHand.map((c) => [c.id, c]));
-  const kept = prevHand.filter((c) => nextById.has(c.id)).map((c) => nextById.get(c.id)!);
-  const keptIds = new Set(kept.map((c) => c.id));
-  const added = nextHand.filter((c) => !keptIds.has(c.id));
-  return [...kept, ...added];
-}
 
 export default function App() {
   // App navigation state: 'menu' | 'game' | 'multiplayer_lobby' | 'multiplayer_game'
