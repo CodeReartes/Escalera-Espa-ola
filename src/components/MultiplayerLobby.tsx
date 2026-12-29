@@ -1,10 +1,9 @@
 import React, { useState } from 'react';
-import { Users, Copy, Check, Play, LogOut, UserCheck, Clock, Share2, Globe, Lock, Maximize2, Minimize2, MessageCircle } from 'lucide-react';
+import { Users, Copy, Check, Play, LogOut, UserCheck, Clock, Share2, Globe, Lock, MessageCircle } from 'lucide-react';
 import { MultiplayerRoomState } from '../types';
 import { AudioManager } from '../utils/AudioManager';
 import { getRoundObjective } from '../config/GameRulesConfig';
 import { useIsCompactLandscape } from '../hooks/useIsCompactLandscape';
-import { useFullscreen } from '../hooks/useFullscreen';
 import { buildRoomJoinUrl, buildWhatsAppInviteUrl } from '../utils/roomShare';
 
 interface MultiplayerLobbyProps {
@@ -22,7 +21,6 @@ export const MultiplayerLobby: React.FC<MultiplayerLobbyProps> = ({
 }) => {
   const [copied, setCopied] = useState(false);
   const isCompactLandscape = useIsCompactLandscape();
-  const { isFullscreen, toggleFullscreen } = useFullscreen();
   const isHost = roomState.hostId === myPlayerId;
   const maxPlayers = roomState.maxPlayers || 2;
   const isRoomReady = roomState.players.length >= 2;
@@ -107,24 +105,6 @@ export const MultiplayerLobby: React.FC<MultiplayerLobbyProps> = ({
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
-          <button
-            id="btn-lobby-fullscreen"
-            type="button"
-            onClick={() => {
-              AudioManager.playCardClick();
-              void toggleFullscreen();
-            }}
-            aria-label={isFullscreen ? 'Salir de pantalla completa' : 'Pantalla completa'}
-            title={isFullscreen ? 'Salir de pantalla completa' : 'Pantalla completa'}
-            className={`w-8 h-8 rounded-[7px] border flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
-              isFullscreen
-                ? 'bg-[#2e271c] border-[#e7a63e]/50 text-[#e7a63e]'
-                : 'bg-[#23272c] hover:bg-[#2c3138] border-white/[0.08] text-[#cfd4da] hover:text-[#e8eaed]'
-            }`}
-          >
-            {isFullscreen ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
-          </button>
-
           <button
             id="btn-lobby-leave"
             type="button"

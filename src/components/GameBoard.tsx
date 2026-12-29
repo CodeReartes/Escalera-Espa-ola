@@ -28,8 +28,6 @@ import {
   Clock,
   Eye,
   Layers,
-  Maximize2,
-  Minimize2,
   Pause,
   PlusCircle,
   SlidersHorizontal,
@@ -46,6 +44,7 @@ import { getTurnTimeLimitSeconds } from '../config/GameRulesConfig';
 import { StickerPickerPopover, FloatingStickerBanner } from './StickerOverlay';
 import { DealingAnimationOverlay } from './DealingAnimationOverlay';
 import { DiscardPileModal } from './DiscardPileModal';
+import { DrawPromptBanner } from './DrawPromptBanner';
 import { RivalTurnBanner } from './RivalTurnBanner';
 import { GAME_STICKERS, GameSticker } from '../config/StickersConfig';
 
@@ -156,7 +155,8 @@ export const GameBoard: React.FC<GameBoardProps> = ({
   const stickerTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const stickerReplyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [handLayout, setHandLayout] = useState<'fan' | 'grid' | 'suits'>('grid');
-  const [showComboHints] = useState<boolean>(true);
+  const disableHelpers = gameMode === 'desafio_tiempo';
+  const showComboHints = !disableHelpers;
   const handContainerRef = useRef<HTMLDivElement>(null);
   const handPanelRef = useRef<HTMLDivElement>(null);
   const boardContainerRef = useRef<HTMLDivElement>(null);
@@ -171,7 +171,6 @@ export const GameBoard: React.FC<GameBoardProps> = ({
     width: 360,
     height: 360,
   });
-  const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
   const isCompactLandscape = useIsCompactLandscape();
   const [landscapeHeaderOpen, setLandscapeHeaderOpen] = useState<boolean>(true);
   const [hoveredDropZone, setHoveredDropZone] = useState<
@@ -208,20 +207,6 @@ export const GameBoard: React.FC<GameBoardProps> = ({
     setLandscapeHeaderOpen(false);
   };
 
-  useEffect(() => {
-    const syncFullscreen = () => {
-      const doc = document as Document & { webkitFullscreenElement?: Element | null };
-      setIsFullscreen(Boolean(document.fullscreenElement || doc.webkitFullscreenElement));
-    };
-    document.addEventListener('fullscreenchange', syncFullscreen);
-    document.addEventListener('webkitfullscreenchange', syncFullscreen);
-    syncFullscreen();
-    return () => {
-      document.removeEventListener('fullscreenchange', syncFullscreen);
-      document.removeEventListener('webkitfullscreenchange', syncFullscreen);
-    };
-  }, []);
-
   // Auto-tuck header bar shortly after loading/closing modals in both portrait and landscape
   useEffect(() => {
     if (showPauseModal || showBreakdownModal || showDiscardModal || showExitConfirm) {
@@ -241,36 +226,6 @@ export const GameBoard: React.FC<GameBoardProps> = ({
     showDiscardModal,
     showExitConfirm,
   ]);
-
-  const handleToggleFullscreen = async () => {
-    const doc = document as Document & {
-      webkitFullscreenElement?: Element | null;
-      webkitExitFullscreen?: () => Promise<void> | void;
-    };
-    const root = document.documentElement as HTMLElement & {
-      webkitRequestFullscreen?: () => Promise<void> | void;
-    };
-    try {
-      if (document.fullscreenElement || doc.webkitFullscreenElement) {
-        if (document.exitFullscreen) {
-          await document.exitFullscreen();
-        } else if (doc.webkitExitFullscreen) {
-          await doc.webkitExitFullscreen();
-        }
-      } else {
-        if (root.requestFullscreen) {
-          await root.requestFullscreen();
-        } else if (root.webkitRequestFullscreen) {
-          await root.webkitRequestFullscreen();
-        }
-        // Allow free rotation on mobile when entering fullscreen
-        const orient = screen.orientation as ScreenOrientation & { unlock?: () => void };
-        orient?.unlock?.();
-      }
-    } catch {
-      // Browser/iframe may restrict native fullscreen; fail silently
-    }
-  };
 
   // AI Criollo Dialogues State
   const [aiDialogue, setAiDialogue] = useState<string | null>(null);
@@ -1131,26 +1086,8 @@ export const GameBoard: React.FC<GameBoardProps> = ({
               </div>
             )}
 
-            {/* Right: Fullscreen, Pause & Settings buttons */}
+            {/* Right: Pause & Settings buttons */}
             <div className="flex items-center gap-1 shrink-0">
-              <button
-                type="button"
-                id="btn-toggle-fullscreen"
-                onClick={handleToggleFullscreen}
-                title={isFullscreen ? 'Salir de pantalla completa' : 'Ampliar a pantalla completa'}
-                aria-label={isFullscreen ? 'Salir de pantalla completa' : 'Ampliar a pantalla completa'}
-                className={`w-7.5 h-7.5 rounded-lg border flex items-center justify-center transition-colors cursor-pointer ${
-                  isFullscreen
-                    ? 'bg-[#e7a63e]/20 border-[#e7a63e]/55 text-[#e7a63e]'
-                    : 'bg-[#23272c] hover:bg-[#2c3138] border-white/[0.08] text-[#cfd4da] hover:text-[#e8eaed]'
-                }`}
-              >
-                {isFullscreen ? (
-                  <Minimize2 className="w-3.5 h-3.5" />
-                ) : (
-                  <Maximize2 className="w-3.5 h-3.5" />
-                )}
-              </button>
               <button
                 type="button"
                 onClick={() => setShowPauseModal(true)}
@@ -1355,14 +1292,19 @@ export const GameBoard: React.FC<GameBoardProps> = ({
 
               return (
                 <div
-                  className={`felt-deck-bay flex items-center justify-center shrink-0 ${
+                  className={`relative felt-deck-bay flex items-center justify-center shrink-0 overflow-visible ${
                     isCompactLandscape
-                      ? 'flex-row gap-3 px-3 py-1 border-l border-white/[0.07]'
+                      ? 'flex-row gap-3 px-3 pt-5 pb-1 border-l border-white/[0.07]'
                       : showPortraitSideDraw
-                      ? 'gap-2 sm:gap-4 py-1.5 px-2.5 border-t border-white/[0.07] w-full max-w-full overflow-hidden'
+                      ? 'gap-2 sm:gap-4 py-1.5 px-2.5 border-t border-white/[0.07] w-full max-w-full'
                       : 'gap-5 sm:gap-7 py-1.5 px-3 border-t border-white/[0.07]'
                   }`}
                 >
+                  <DrawPromptBanner
+                    visible={canDraw && !isRoundOver && !showDealAnim && !drawDragState}
+                    hasDiscard={Boolean(topDiscard)}
+                    isCompactLandscape={isCompactLandscape}
+                  />
                   {/* Optional side draw deck button */}
                   {showActionButtons && drawLayout === 'sides' && (
                     <button
@@ -1404,7 +1346,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({
                         drawDragState?.source === 'deck'
                           ? 'opacity-50 scale-95 touch-none'
                           : canDraw
-                          ? 'cursor-grab active:cursor-grabbing hover:scale-[1.03] active:scale-[0.97] ring-2 ring-[#e7a63e]/75 touch-none'
+                          ? 'cursor-grab active:cursor-grabbing hover:scale-[1.03] active:scale-[0.97] ring-2 ring-[#e7a63e]/85 draw-pile-prompt touch-none'
                           : 'opacity-90'
                       }`}
                     >
@@ -1470,7 +1412,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({
                           : isDragging && isPlayerTurn && hasDrawnThisTurn && !isRoundOver
                           ? 'ring-2 ring-dashed ring-[#e7a63e]/65'
                           : canDrawDiscard
-                          ? 'cursor-grab active:cursor-grabbing hover:scale-[1.03] active:scale-[0.97] ring-2 ring-[#7cb2c8]/75 touch-none'
+                          ? 'cursor-grab active:cursor-grabbing hover:scale-[1.03] active:scale-[0.97] ring-2 ring-[#e7a63e]/85 draw-pile-prompt touch-none'
                           : 'opacity-90'
                       }`}
                     >
@@ -1657,6 +1599,8 @@ export const GameBoard: React.FC<GameBoardProps> = ({
                       title={
                         !hasDrawnThisTurn
                           ? 'Debes robar una carta primero'
+                          : disableHelpers
+                          ? `Bajar ${objective.title}`
                           : objectiveValidation?.isValid
                           ? `Bajar objetivo (${objective.title})`
                           : objectiveValidation?.reason ||
@@ -1796,15 +1740,17 @@ export const GameBoard: React.FC<GameBoardProps> = ({
                 123
               </button>
 
-              <button
-                type="button"
-                id="btn-sort-combo"
-                onClick={() => onSortHand('combo')}
-                className="px-2 py-0.5 sm:py-1 rounded-md bg-[#191c20] hover:bg-[#23272d] text-[10px] text-[#cfd4da] font-medium border border-white/[0.08] transition-colors cursor-pointer whitespace-nowrap shrink-0"
-                title="Agrupar tríos y escaleras"
-              >
-                Agrupar
-              </button>
+              {!disableHelpers && (
+                <button
+                  type="button"
+                  id="btn-sort-combo"
+                  onClick={() => onSortHand('combo')}
+                  className="px-2 py-0.5 sm:py-1 rounded-md bg-[#191c20] hover:bg-[#23272d] text-[10px] text-[#cfd4da] font-medium border border-white/[0.08] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                  title="Agrupar tríos y escaleras"
+                >
+                  Agrupar
+                </button>
+              )}
 
               <div className="relative shrink-0">
                 <button
@@ -1853,7 +1799,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({
               >
                 {playerHand.map((card, idx) => {
                   const isSelected = selectedCardIds.includes(card.id);
-                  const canPlayToTable = playableToTableCardIds.has(card.id);
+                  const canPlayToTable = !disableHelpers && playableToTableCardIds.has(card.id);
                   const isBeingDragged = isDragging && draggingIndex === idx;
                   const isTargetSlot = isDragging && dragOverIndex === idx && draggingIndex !== idx;
                   const comboHint = showComboHints
@@ -1940,7 +1886,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({
                         {rowCards.map((card, localIdx) => {
                           const globalIdx = rowOffset + localIdx;
                           const isSelected = selectedCardIds.includes(card.id);
-                          const canPlayToTable = playableToTableCardIds.has(card.id);
+                          const canPlayToTable = !disableHelpers && playableToTableCardIds.has(card.id);
                           const isBeingDragged = isDragging && draggingIndex === globalIdx;
                           const isTargetSlot =
                             isDragging && dragOverIndex === globalIdx && draggingIndex !== globalIdx;
@@ -2263,6 +2209,8 @@ export const GameBoard: React.FC<GameBoardProps> = ({
                 title={
                   !hasDrawnThisTurn
                     ? 'Debes robar una carta primero'
+                    : disableHelpers
+                    ? `Bajar ${objective.title}`
                     : objectiveValidation?.isValid
                     ? `Bajar objetivo (${objective.title})`
                     : objectiveValidation?.reason ||
@@ -2343,7 +2291,11 @@ export const GameBoard: React.FC<GameBoardProps> = ({
                   }
                 }}
                 disabled={!canMeld}
-                title={objectiveValidation?.reason || `Bajar ${objective.title}`}
+                title={
+                  disableHelpers
+                    ? `Bajar ${objective.title}`
+                    : objectiveValidation?.reason || `Bajar ${objective.title}`
+                }
                 className={`py-2.5 px-3 text-[12px] rounded-lg font-semibold flex items-center justify-center gap-1.5 transition-colors ${
                   canMeld
                     ? 'studio-btn-primary cursor-pointer'

@@ -22,8 +22,6 @@ import {
   Eye,
   Layers,
   LogOut,
-  Maximize2,
-  Minimize2,
   PlusCircle,
   SlidersHorizontal,
   Smile,
@@ -35,13 +33,13 @@ import { RulesModal } from './RulesModal';
 import { RoundBreakdownModal } from './RoundBreakdownModal';
 import { useHandReorder } from '../hooks/useHandReorder';
 import { useIsCompactLandscape } from '../hooks/useIsCompactLandscape';
-import { useFullscreen } from '../hooks/useFullscreen';
 import { AudioManager } from '../utils/AudioManager';
 import { SaveManager } from '../utils/SaveManager';
 import { FloatingStickerBanner } from './StickerOverlay';
 import { GAME_STICKERS, getStickerById, getUnlockedStickers } from '../config/StickersConfig';
 import { DealingAnimationOverlay } from './DealingAnimationOverlay';
 import { DiscardPileModal } from './DiscardPileModal';
+import { DrawPromptBanner } from './DrawPromptBanner';
 import { MultiplayerRoundEndModal } from './MultiplayerRoundEndModal';
 import { RivalTurnBanner } from './RivalTurnBanner';
 
@@ -102,7 +100,6 @@ export const MultiplayerGameBoard: React.FC<MultiplayerGameBoardProps> = ({
   >(null);
 
   const isCompactLandscape = useIsCompactLandscape();
-  const { isFullscreen, toggleFullscreen } = useFullscreen();
   const handContainerRef = useRef<HTMLDivElement>(null);
   const tableMeldsDropRef = useRef<HTMLDivElement>(null);
   const pozoDropRef = useRef<HTMLDivElement>(null);
@@ -282,37 +279,6 @@ export const MultiplayerGameBoard: React.FC<MultiplayerGameBoardProps> = ({
       allowDuplicates
     );
   }, [myHasMelded, selectedCards, roomState.roundNumber, allowDuplicates]);
-
-  const { gameCardIds, seqCardIds } = useMemo(() => {
-    const games = CombinationValidator.findPossibleGames(myHand, allowDuplicates);
-    const sequences = CombinationValidator.findPossibleSequences(myHand);
-    const gIds = new Set<string>();
-    const sIds = new Set<string>();
-    games.forEach((g) => g.forEach((c) => gIds.add(c.id)));
-    sequences.forEach((s) => s.forEach((c) => sIds.add(c.id)));
-    return { gameCardIds: gIds, seqCardIds: sIds };
-  }, [myHand, allowDuplicates]);
-
-  const playableToTableCardIds = useMemo(() => {
-    if (!myHasMelded || !isMyTurn || !roomState.hasDrawnThisTurn) return new Set<string>();
-    const ids = new Set<string>();
-    for (const card of myHand) {
-      const fits = normalizedTableCombinations.some((combo) =>
-        combo.type === 'game'
-          ? CombinationValidator.canAddToGame(combo, card, allowDuplicates).canAdd
-          : CombinationValidator.canAddToSequence(combo, card).canAdd
-      );
-      if (fits) ids.add(card.id);
-    }
-    return ids;
-  }, [
-    myHand,
-    normalizedTableCombinations,
-    myHasMelded,
-    isMyTurn,
-    roomState.hasDrawnThisTurn,
-    allowDuplicates,
-  ]);
 
   const matchingComboForSelected = useMemo(() => {
     if (!singleSelectedCard || !myHasMelded || !isMyTurn || !roomState.hasDrawnThisTurn) {
@@ -751,27 +717,6 @@ export const MultiplayerGameBoard: React.FC<MultiplayerGameBoardProps> = ({
               >
                 <BookOpen className="w-3.5 h-3.5" />
               </button>
-              <button
-                id="btn-multi-fullscreen"
-                type="button"
-                onClick={() => {
-                  AudioManager.playCardClick();
-                  void toggleFullscreen();
-                }}
-                aria-label={isFullscreen ? 'Salir de pantalla completa' : 'Pantalla completa'}
-                title={isFullscreen ? 'Salir de pantalla completa' : 'Pantalla completa'}
-                className={`w-7 h-7 sm:w-7.5 sm:h-7.5 rounded-lg border flex items-center justify-center transition-colors cursor-pointer ${
-                  isFullscreen
-                    ? 'bg-[#2e271c] border-[#e7a63e]/50 text-[#e7a63e]'
-                    : 'bg-[#23272c] hover:bg-[#2c3138] border-white/[0.08] text-[#cfd4da] hover:text-[#e8eaed]'
-                }`}
-              >
-                {isFullscreen ? (
-                  <Minimize2 className="w-3.5 h-3.5" />
-                ) : (
-                  <Maximize2 className="w-3.5 h-3.5" />
-                )}
-              </button>
               {onOpenSettings && (
                 <button
                   type="button"
@@ -928,12 +873,17 @@ export const MultiplayerGameBoard: React.FC<MultiplayerGameBoardProps> = ({
 
             {/* Deck & Discard Dock */}
             <div
-              className={`felt-deck-bay flex items-center justify-center shrink-0 ${
+              className={`relative felt-deck-bay flex items-center justify-center shrink-0 overflow-visible ${
                 isCompactLandscape
-                  ? 'flex-row gap-3 px-3 py-1 border-l border-white/[0.07]'
+                  ? 'flex-row gap-3 px-3 pt-5 pb-1 border-l border-white/[0.07]'
                   : 'gap-6 py-1.5 px-3 border-t border-white/[0.07]'
               }`}
             >
+              <DrawPromptBanner
+                visible={canDraw && !isRoundOver && !showDealAnim}
+                hasDiscard={Boolean(topDiscard)}
+                isCompactLandscape={isCompactLandscape}
+              />
               {/* Mazo */}
               <div className="flex flex-col-reverse items-center gap-1 shrink-0">
                 <div className="flex items-center gap-1.5 leading-none tabular-nums min-h-[18px]">
@@ -946,7 +896,7 @@ export const MultiplayerGameBoard: React.FC<MultiplayerGameBoardProps> = ({
                   }}
                   className={`relative rounded-[7px] transition-transform duration-150 ${
                     canDraw
-                      ? 'cursor-pointer hover:scale-[1.03] active:scale-[0.97] ring-2 ring-[#e7a63e]/75'
+                      ? 'cursor-pointer hover:scale-[1.03] active:scale-[0.97] ring-2 ring-[#e7a63e]/85 draw-pile-prompt'
                       : 'opacity-90'
                   }`}
                 >
@@ -1004,7 +954,7 @@ export const MultiplayerGameBoard: React.FC<MultiplayerGameBoardProps> = ({
                       : isDragging && isMyTurn && roomState.hasDrawnThisTurn && !isRoundOver
                       ? 'ring-2 ring-dashed ring-[#e7a63e]/65'
                       : canDrawDiscard
-                      ? 'cursor-pointer hover:scale-[1.03] active:scale-[0.97] ring-2 ring-[#7cb2c8]/75'
+                      ? 'cursor-pointer hover:scale-[1.03] active:scale-[0.97] ring-2 ring-[#e7a63e]/85 draw-pile-prompt'
                       : 'opacity-90'
                   }`}
                 >
@@ -1126,7 +1076,7 @@ export const MultiplayerGameBoard: React.FC<MultiplayerGameBoardProps> = ({
                         }
                       }}
                       disabled={!canMeld}
-                      title={objectiveValidation?.reason || `Bajar ${currentObjective.title}`}
+                      title={`Bajar ${currentObjective.title}`}
                       className={`px-2.5 py-0.5 sm:py-1 rounded-md text-[10.5px] font-semibold flex items-center gap-1 whitespace-nowrap transition-colors ${
                         canMeld
                           ? 'studio-btn-primary cursor-pointer'
@@ -1234,14 +1184,6 @@ export const MultiplayerGameBoard: React.FC<MultiplayerGameBoardProps> = ({
               >
                 123
               </button>
-
-              <button
-                type="button"
-                onClick={() => handleSortHand('combo')}
-                className="px-2 py-0.5 sm:py-1 rounded-md bg-[#191c20] hover:bg-[#23272d] text-[10px] text-[#cfd4da] font-medium border border-white/[0.08] cursor-pointer"
-              >
-                Agrupar
-              </button>
             </div>
           </div>
 
@@ -1259,14 +1201,8 @@ export const MultiplayerGameBoard: React.FC<MultiplayerGameBoardProps> = ({
               >
                 {myHand.map((card, idx) => {
                   const isSelected = selectedCardIds.includes(card.id);
-                  const canPlayToTable = playableToTableCardIds.has(card.id);
                   const isBeingDragged = isDragging && draggingIndex === idx;
                   const isTargetSlot = isDragging && dragOverIndex === idx && draggingIndex !== idx;
-                  const comboHint = gameCardIds.has(card.id)
-                    ? 'game'
-                    : seqCardIds.has(card.id)
-                    ? 'sequence'
-                    : undefined;
 
                   return (
                     <div
@@ -1292,9 +1228,6 @@ export const MultiplayerGameBoard: React.FC<MultiplayerGameBoardProps> = ({
                         card={card}
                         selected={isSelected}
                         disableLift={true}
-                        isHighlighted={canPlayToTable}
-                        badge={canPlayToTable ? 'MESA' : undefined}
-                        comboHint={comboHint}
                         size="custom"
                         className="w-full h-full shadow-md pointer-events-none"
                       />
@@ -1331,15 +1264,9 @@ export const MultiplayerGameBoard: React.FC<MultiplayerGameBoardProps> = ({
                         {rowCards.map((card, localIdx) => {
                           const globalIdx = rowOffset + localIdx;
                           const isSelected = selectedCardIds.includes(card.id);
-                          const canPlayToTable = playableToTableCardIds.has(card.id);
                           const isBeingDragged = isDragging && draggingIndex === globalIdx;
                           const isTargetSlot =
                             isDragging && dragOverIndex === globalIdx && draggingIndex !== globalIdx;
-                          const comboHint = gameCardIds.has(card.id)
-                            ? 'game'
-                            : seqCardIds.has(card.id)
-                            ? 'sequence'
-                            : undefined;
 
                           return (
                             <div
@@ -1365,9 +1292,6 @@ export const MultiplayerGameBoard: React.FC<MultiplayerGameBoardProps> = ({
                                 card={card}
                                 selected={isSelected}
                                 disableLift={true}
-                                isHighlighted={canPlayToTable}
-                                badge={canPlayToTable ? 'MESA' : undefined}
-                                comboHint={comboHint}
                                 size="custom"
                                 className="w-full h-full shadow-md pointer-events-none rounded-md sm:rounded-lg"
                               />
@@ -1482,7 +1406,7 @@ export const MultiplayerGameBoard: React.FC<MultiplayerGameBoardProps> = ({
                 }
               }}
               disabled={!canMeld}
-              title={objectiveValidation?.reason || `Bajar ${currentObjective.title}`}
+              title={`Bajar ${currentObjective.title}`}
               className="py-2.5 px-3 text-[12px] rounded-lg font-semibold flex items-center justify-center gap-1.5 transition-colors studio-btn-primary disabled:bg-[#1a1d21] disabled:border disabled:border-white/[0.05] disabled:text-[#5c636c] disabled:cursor-not-allowed"
             >
               <span>Bajar ({currentObjective.code})</span>
@@ -1549,7 +1473,7 @@ export const MultiplayerGameBoard: React.FC<MultiplayerGameBoardProps> = ({
                   }
                 }}
                 disabled={!canMeld}
-                title={objectiveValidation?.reason || `Bajar ${currentObjective.title}`}
+                title={`Bajar ${currentObjective.title}`}
                 className="py-2.5 px-3 text-[12px] rounded-lg font-semibold flex items-center justify-center gap-1.5 transition-colors studio-btn-primary disabled:bg-[#1a1d21] disabled:border disabled:border-white/[0.05] disabled:text-[#5c636c] disabled:cursor-not-allowed"
               >
                 <span>Bajar ({currentObjective.code})</span>

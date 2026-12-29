@@ -1,4 +1,4 @@
-import React, { useState, useEffect, lazy, Suspense } from 'react';
+import React, { useState, lazy, Suspense } from 'react';
 import {
   Play,
   RotateCcw,
@@ -11,8 +11,6 @@ import {
   Settings,
   ShoppingBag,
   Coins,
-  Maximize2,
-  Minimize2,
 } from 'lucide-react';
 import { ActiveGameState } from '../types';
 import { AudioManager } from '../utils/AudioManager';
@@ -70,55 +68,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
   const canResume = Boolean(hasActiveGame && activeGame);
   const isCompactLandscape = useIsCompactLandscape();
 
-  const [isFullscreen, setIsFullscreen] = useState<boolean>(() => {
-    if (typeof document === 'undefined') return false;
-    const doc = document as Document & { webkitFullscreenElement?: Element | null };
-    return Boolean(document.fullscreenElement || doc.webkitFullscreenElement);
-  });
   const [showShareQR, setShowShareQR] = useState(false);
-
-  useEffect(() => {
-    const onFullscreenChange = () => {
-      const doc = document as Document & { webkitFullscreenElement?: Element | null };
-      setIsFullscreen(Boolean(document.fullscreenElement || doc.webkitFullscreenElement));
-    };
-    document.addEventListener('fullscreenchange', onFullscreenChange);
-    document.addEventListener('webkitfullscreenchange', onFullscreenChange);
-    return () => {
-      document.removeEventListener('fullscreenchange', onFullscreenChange);
-      document.removeEventListener('webkitfullscreenchange', onFullscreenChange);
-    };
-  }, []);
-
-  const handleToggleFullscreen = async () => {
-    AudioManager.playCardClick();
-    const doc = document as Document & {
-      webkitFullscreenElement?: Element | null;
-      webkitExitFullscreen?: () => Promise<void> | void;
-    };
-    const root = document.documentElement as HTMLElement & {
-      webkitRequestFullscreen?: () => Promise<void> | void;
-    };
-    try {
-      if (document.fullscreenElement || doc.webkitFullscreenElement) {
-        if (document.exitFullscreen) {
-          await document.exitFullscreen();
-        } else if (doc.webkitExitFullscreen) {
-          await doc.webkitExitFullscreen();
-        }
-      } else {
-        if (root.requestFullscreen) {
-          await root.requestFullscreen();
-        } else if (root.webkitRequestFullscreen) {
-          await root.webkitRequestFullscreen();
-        }
-        const orient = screen.orientation as ScreenOrientation & { unlock?: () => void };
-        orient?.unlock?.();
-      }
-    } catch {
-      // Browser/iframe may restrict native fullscreen; fail silently
-    }
-  };
 
   return (
     <div
@@ -217,25 +167,6 @@ export const MainMenu: React.FC<MainMenuProps> = ({
               className="flex items-center justify-center w-9 h-9 rounded-md text-[#b8bec6] hover:text-white hover:bg-white/[0.06] transition-colors shrink-0 cursor-pointer"
             >
               <QrCode className="w-[18px] h-[18px]" />
-            </button>
-
-            <button
-              id="btn-menu-toggle-fullscreen"
-              type="button"
-              onClick={handleToggleFullscreen}
-              aria-label={isFullscreen ? 'Salir de pantalla completa' : 'Pantalla completa'}
-              title={isFullscreen ? 'Salir de pantalla completa' : 'Pantalla completa'}
-              className={`flex items-center justify-center w-9 h-9 rounded-md transition-colors shrink-0 cursor-pointer ${
-                isFullscreen
-                  ? 'text-[#e7a63e] bg-[#e7a63e]/15 hover:bg-[#e7a63e]/25'
-                  : 'text-[#b8bec6] hover:text-white hover:bg-white/[0.06]'
-              }`}
-            >
-              {isFullscreen ? (
-                <Minimize2 className="w-[18px] h-[18px]" />
-              ) : (
-                <Maximize2 className="w-[18px] h-[18px]" />
-              )}
             </button>
 
             <button
