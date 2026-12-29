@@ -18,7 +18,7 @@ function normalizeBaseUrl(raw: string): string {
   }
 }
 
-export const rawBaseUrl = normalizeBaseUrl(import.meta.env.VITE_API_BASE_URL || '');
+export const rawBaseUrl = normalizeBaseUrl(import.meta.env?.VITE_API_BASE_URL || '');
 
 function isNativeCapacitorRuntime(): boolean {
   if (typeof window === 'undefined') return false;

@@ -1,6 +1,7 @@
 import React, { useState, useRef, useCallback, useEffect } from 'react';
 import { Card } from '../types';
 import { AudioManager } from '../utils/AudioManager';
+import { triggerHapticPattern } from '../utils/haptics';
 
 interface UseHandReorderOptions {
   cards: Card[];
@@ -114,11 +115,7 @@ export function useHandReorder({
           setDragOverIndex(index);
           setDragPos({ x: startX, y: startY });
           AudioManager.playCardGrab();
-          try {
-            navigator.vibrate?.(18);
-          } catch {
-            // ignore
-          }
+          triggerHapticPattern(18);
         }
       }, 200);
 
@@ -143,11 +140,7 @@ export function useHandReorder({
           setIsDragging(true);
           setDraggingIndex(index);
           AudioManager.playCardGrab();
-          try {
-            navigator.vibrate?.(14);
-          } catch {
-            // ignore
-          }
+          triggerHapticPattern(14);
         }
 
         if (dragInfoRef.current.isDragActive) {
@@ -218,11 +211,7 @@ export function useHandReorder({
               if (movedCard) {
                 nextCards.splice(targetIndex, 0, movedCard);
                 callbacksRef.current.onReorder(nextCards);
-                try {
-                  navigator.vibrate?.(12);
-                } catch {
-                  // ignore
-                }
+                triggerHapticPattern(12);
               }
             }
             AudioManager.playCardDrop();

@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef, lazy, Suspense } from 'react';
+import { App as CapacitorApp } from '@capacitor/app';
+import { Capacitor } from '@capacitor/core';
 import {
   ActiveGameState,
   Card,
@@ -32,6 +34,7 @@ import { AchievementManager } from './utils/AchievementManager';
 import { AchievementNotification } from './components/AchievementNotification';
 import { Achievement } from './config/AchievementsConfig';
 import { getApiUrl, getMultiplayerWsUrl, getMultiplayerConnectErrorMessage } from './utils/apiConfig';
+import { extractRoomCodeFromUrl } from './utils/roomShare';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { auth, publishTournamentScore, saveStatsToCloud } from './lib/firebase';
 import { calculateMatchReward } from './config/ShopConfig';
@@ -123,6 +126,7 @@ export default function App() {
   const [showCloudSyncModal, setShowCloudSyncModal] = useState(false);
   const [showTournamentModal, setShowTournamentModal] = useState(false);
   const [showShopModal, setShowShopModal] = useState(false);
+  const [deepLinkRoomCode, setDeepLinkRoomCode] = useState<string | null>(null);
   const [lastMatchCoinsEarned, setLastMatchCoinsEarned] = useState(0);
   const [dealAnimKey, setDealAnimKey] = useState(0);
   const [savedRoomSession, setSavedRoomSession] = useState<SavedRoomSession | null>(() =>
@@ -1652,6 +1656,14 @@ export default function App() {
       setShowCloudSyncModal(false);
       return true;
     }
+    if (showTournamentModal) {
+      setShowTournamentModal(false);
+      return true;
+    }
+    if (showShopModal) {
+      setShowShopModal(false);
+      return true;
+    }
     if (showSettings) {
       setShowSettings(false);
       return true;
@@ -1710,6 +1722,8 @@ export default function App() {
   const hasOpenOverlay =
     view !== 'menu' ||
     showCloudSyncModal ||
+    showTournamentModal ||
+    showShopModal ||
     showSettings ||
     showStats ||
     showRules ||
@@ -1740,27 +1754,54 @@ export default function App() {
     };
     window.addEventListener('popstate', onPopState);
 
-    // Optional Capacitor Android hardware back button hook (no extra bundle dep)
-    const capApp = (window as any).Capacitor?.Plugins?.App;
-    let capListener: { remove?: () => void } | undefined;
-    if (capApp?.addListener) {
-      Promise.resolve(
-        capApp.addListener('backButton', () => {
-          const handled = handleBackNavigationRef.current();
-          if (!handled && typeof capApp.exitApp === 'function') {
-            capApp.exitApp();
-          }
-        })
-      )
+    // Check startup URL query param for room invite (?sala=ABCDE)
+    const initialCode = extractRoomCodeFromUrl(window.location.href);
+    if (initialCode) {
+      setDeepLinkRoomCode(initialCode);
+      setShowMultiplayerModal(true);
+      try {
+        const cleanUrl = new URL(window.location.href);
+        cleanUrl.searchParams.delete('sala');
+        cleanUrl.searchParams.delete('room');
+        window.history.replaceState(window.history.state, '', cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
+      } catch {
+        // ignore URL cleanup errors
+      }
+    }
+
+    // Native Capacitor Android hardware back button & deep-link listeners
+    let backListener: { remove: () => Promise<void> } | undefined;
+    let urlListener: { remove: () => Promise<void> } | undefined;
+
+    if (Capacitor.isNativePlatform()) {
+      void CapacitorApp.addListener('backButton', () => {
+        const handled = handleBackNavigationRef.current();
+        if (!handled) {
+          void CapacitorApp.exitApp();
+        }
+      })
         .then((handle) => {
-          capListener = handle;
+          backListener = handle;
+        })
+        .catch(() => {});
+
+      void CapacitorApp.addListener('appUrlOpen', ({ url }) => {
+        const code = extractRoomCodeFromUrl(url);
+        if (code) {
+          setDeepLinkRoomCode(code);
+          setShowMultiplayerModal(true);
+        }
+      })
+        .then((handle) => {
+          urlListener = handle;
         })
         .catch(() => {});
     }
 
     return () => {
       window.removeEventListener('popstate', onPopState);
-      capListener?.remove?.();
+      void backListener?.remove?.().catch(() => {});
+      void urlListener?.remove?.().catch(() => {});
     };
   }, []);
 
@@ -1890,7 +1931,10 @@ export default function App() {
         <Suspense fallback={null}>
           <MultiplayerModal
             isOpen={showMultiplayerModal}
-            onClose={() => setShowMultiplayerModal(false)}
+            onClose={() => {
+              setShowMultiplayerModal(false);
+              setDeepLinkRoomCode(null);
+            }}
             onCreateRoom={handleCreateMultiplayerRoom}
             onJoinRoom={handleJoinMultiplayerRoom}
             onQuickMatch={handleQuickMatch}
@@ -1899,6 +1943,7 @@ export default function App() {
             onDiscardSavedRoom={handleDiscardSavedRoom}
             isLoading={multiplayerLoading}
             error={multiplayerError}
+            initialRoomCode={deepLinkRoomCode}
           />
         </Suspense>
       )}

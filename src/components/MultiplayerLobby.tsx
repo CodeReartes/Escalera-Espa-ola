@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import { Users, Copy, Check, Play, LogOut, UserCheck, Clock, Share2, Globe, Lock, Maximize2, Minimize2 } from 'lucide-react';
+import { Users, Copy, Check, Play, LogOut, UserCheck, Clock, Share2, Globe, Lock, Maximize2, Minimize2, MessageCircle } from 'lucide-react';
 import { MultiplayerRoomState } from '../types';
 import { AudioManager } from '../utils/AudioManager';
 import { getRoundObjective } from '../config/GameRulesConfig';
 import { useIsCompactLandscape } from '../hooks/useIsCompactLandscape';
 import { useFullscreen } from '../hooks/useFullscreen';
+import { buildRoomJoinUrl, buildWhatsAppInviteUrl } from '../utils/roomShare';
 
 interface MultiplayerLobbyProps {
   roomState: MultiplayerRoomState;
@@ -55,11 +56,13 @@ export const MultiplayerLobby: React.FC<MultiplayerLobbyProps> = ({
 
   const handleShareCode = async () => {
     AudioManager.playCardClick();
+    const joinUrl = buildRoomJoinUrl(roomState.code);
     if (typeof navigator !== 'undefined' && navigator.share) {
       try {
         await navigator.share({
-          title: 'Escalera Argentina',
-          text: `Entrá a mi mesa online con el código: ${roomState.code}`,
+          title: 'Escalera Real',
+          text: `Entrá a mi mesa online con el código ${roomState.code}:`,
+          url: joinUrl,
         });
         return;
       } catch {
@@ -68,6 +71,8 @@ export const MultiplayerLobby: React.FC<MultiplayerLobbyProps> = ({
     }
     void handleCopyCode();
   };
+
+  const whatsappInviteUrl = buildWhatsAppInviteUrl(roomState.code);
 
   return (
     <div className="relative w-full h-[100dvh] max-h-[100dvh] bg-[#141719] text-[#e8eaed] flex flex-col justify-between select-none overflow-hidden">
@@ -199,6 +204,18 @@ export const MultiplayerLobby: React.FC<MultiplayerLobbyProps> = ({
                 Código {roomState.code} copiado al portapapeles
               </p>
             )}
+
+            <a
+              id="btn-invite-whatsapp"
+              href={whatsappInviteUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => AudioManager.playCardClick()}
+              className="w-full min-h-[38px] px-3 rounded-[8px] bg-[#1a3326] hover:bg-[#214231] border border-[#3aa76d]/45 text-[#8ce0b3] text-[12.5px] font-semibold flex items-center justify-center gap-2 transition-colors"
+            >
+              <MessageCircle className="w-4 h-4 shrink-0" />
+              <span>Invitar por WhatsApp</span>
+            </a>
 
             <div className="pt-1 border-t border-white/[0.06] text-[11px] text-[#8d949e]">
               Ronda 1: <span className="text-[#e7a63e] font-semibold">{currentObjective.code}</span> · {currentObjective.title}

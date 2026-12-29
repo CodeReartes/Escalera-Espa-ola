@@ -25,6 +25,7 @@ interface MultiplayerModalProps {
   onDiscardSavedRoom?: () => void;
   isLoading?: boolean;
   error?: string | null;
+  initialRoomCode?: string | null;
 }
 
 const PLAYER_NAME_KEY = 'escalera_espanola_mp_name_v1';
@@ -40,9 +41,12 @@ export const MultiplayerModal: React.FC<MultiplayerModalProps> = ({
   onDiscardSavedRoom,
   isLoading = false,
   error = null,
+  initialRoomCode = null,
 }) => {
   const isCompactLandscape = useIsCompactLandscape();
-  const [tab, setTab] = useState<'create' | 'join' | 'public'>('create');
+  const [tab, setTab] = useState<'create' | 'join' | 'public'>(
+    initialRoomCode ? 'join' : 'create'
+  );
   const [maxPlayers, setMaxPlayers] = useState<2 | 3 | 4>(2);
   const [isPublic, setIsPublic] = useState<boolean>(false);
   const [playerName, setPlayerName] = useState(() => {
@@ -59,10 +63,28 @@ export const MultiplayerModal: React.FC<MultiplayerModalProps> = ({
     }
     return 'Jugador ' + Math.floor(Math.random() * 100);
   });
-  const [roomCodeInput, setRoomCodeInput] = useState('');
+  const [roomCodeInput, setRoomCodeInput] = useState(initialRoomCode || '');
   const [localError, setLocalError] = useState<string | null>(null);
   const [publicRooms, setPublicRooms] = useState<PublicRoomSummary[]>([]);
   const [loadingPublic, setLoadingPublic] = useState(false);
+  const [slowConnect, setSlowConnect] = useState(false);
+
+  useEffect(() => {
+    if (isOpen && initialRoomCode) {
+      setTab('join');
+      setRoomCodeInput(initialRoomCode.toUpperCase());
+      setLocalError(null);
+    }
+  }, [isOpen, initialRoomCode]);
+
+  useEffect(() => {
+    if (!isLoading && !loadingPublic) {
+      setSlowConnect(false);
+      return;
+    }
+    const timer = setTimeout(() => setSlowConnect(true), 2500);
+    return () => clearTimeout(timer);
+  }, [isLoading, loadingPublic]);
 
   const fetchPublicRooms = useCallback(async () => {
     setLoadingPublic(true);
@@ -524,6 +546,14 @@ export const MultiplayerModal: React.FC<MultiplayerModalProps> = ({
               </div>
             )}
           </div>
+
+          {/* Slow server cold-start hint */}
+          {slowConnect && !displayError && (
+            <div className="rounded-[7px] px-3 py-2 bg-[#211d15] border border-[#e7a63e]/40 flex items-center gap-2 text-[12px] text-[#e8d5a8]">
+              <RefreshCw className="w-3.5 h-3.5 text-[#e7a63e] animate-spin shrink-0" />
+              <span>Conectando con el servidor… si estaba en reposo puede tardar unos segundos.</span>
+            </div>
+          )}
 
           {/* Error alert */}
           {displayError && (

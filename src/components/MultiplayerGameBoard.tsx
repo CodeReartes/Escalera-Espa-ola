@@ -572,7 +572,7 @@ export const MultiplayerGameBoard: React.FC<MultiplayerGameBoardProps> = ({
     <div
       ref={boardContainerRef}
       id="multiplayer-game-board"
-      className="relative w-full h-[100dvh] max-h-[100dvh] flex flex-col items-center justify-between select-none overflow-hidden overscroll-none bg-[#141719] text-[#e8eaed]"
+      className="relative w-full h-[100dvh] max-h-[100dvh] flex flex-col items-center justify-between select-none overflow-hidden overscroll-none studio-backdrop-3d text-[#e8eaed]"
     >
       <div
         className={`w-full h-full flex flex-col justify-between gap-1 relative z-10 overflow-hidden select-none ${
@@ -582,8 +582,8 @@ export const MultiplayerGameBoard: React.FC<MultiplayerGameBoardProps> = ({
         {/* 1. UNIFIED TABLE & TOP BAR */}
         <div
           id="multi-table-panel"
-          className={`relative flex-1 min-h-0 flex flex-col rounded-xl border transition-colors overflow-hidden bg-[#171f1d] ${
-            !isMyTurn && !isRoundOver ? 'border-[#7cb2c8]/45' : 'border-white/[0.07]'
+          className={`felt-table-surface felt-theme-${settings?.tableFeltTheme || 'verde_esmeralda'} relative flex-1 min-h-0 flex flex-col rounded-xl border transition-colors overflow-hidden ${
+            !isMyTurn && !isRoundOver ? 'border-[#7cb2c8]/50' : 'border-white/[0.09]'
           }`}
         >
           {/* Compact peek tab when header is collapsed */}
@@ -921,10 +921,10 @@ export const MultiplayerGameBoard: React.FC<MultiplayerGameBoardProps> = ({
 
             {/* Deck & Discard Dock */}
             <div
-              className={`flex items-center justify-center bg-black/20 shrink-0 ${
+              className={`felt-deck-bay flex items-center justify-center shrink-0 ${
                 isCompactLandscape
-                  ? 'flex-row gap-3 px-3 py-1 border-l border-white/[0.06]'
-                  : 'gap-6 py-1.5 px-3 border-t border-white/[0.06]'
+                  ? 'flex-row gap-3 px-3 py-1 border-l border-white/[0.07]'
+                  : 'gap-6 py-1.5 px-3 border-t border-white/[0.07]'
               }`}
             >
               {/* Mazo */}
@@ -951,15 +951,29 @@ export const MultiplayerGameBoard: React.FC<MultiplayerGameBoardProps> = ({
                       <span className="text-[8.5px] text-[#7f8791]">Vacío</span>
                     </div>
                   ) : (
-                    <SpanishCard
-                      faceDown
-                      disableLift
-                      size="custom"
-                      style={deckCardStyle}
-                      className="shadow-lg relative z-10 pointer-events-none"
-                      deckCount={roomState.deckCount}
-                      cardBackSkin={settings?.cardBackSkin || 'sol_de_mayo'}
-                    />
+                    <div className="relative card-pile-3d">
+                      {roomState.deckCount > 14 && (
+                        <div
+                          style={deckCardStyle}
+                          className="absolute top-[4px] left-[4px] rounded-[7px] bg-[#14171b] border border-white/[0.08]"
+                        />
+                      )}
+                      {roomState.deckCount > 4 && (
+                        <div
+                          style={deckCardStyle}
+                          className="absolute top-[2px] left-[2px] rounded-[7px] bg-[#1c2127] border border-white/[0.1]"
+                        />
+                      )}
+                      <SpanishCard
+                        faceDown
+                        disableLift
+                        size="custom"
+                        style={deckCardStyle}
+                        className="shadow-lg relative z-10 pointer-events-none"
+                        deckCount={roomState.deckCount}
+                        cardBackSkin={settings?.cardBackSkin || 'sol_de_mayo'}
+                      />
+                    </div>
                   )}
                 </div>
               </div>
@@ -988,13 +1002,21 @@ export const MultiplayerGameBoard: React.FC<MultiplayerGameBoardProps> = ({
                   }`}
                 >
                   {topDiscard ? (
-                    <SpanishCard
-                      card={topDiscard}
-                      disableLift
-                      size="custom"
-                      style={deckCardStyle}
-                      className="shadow-lg rounded-[7px] relative z-10 pointer-events-none"
-                    />
+                    <div className="relative card-pile-3d">
+                      {roomState.discardPile.length > 1 && (
+                        <div
+                          style={deckCardStyle}
+                          className="absolute -top-0.5 -left-1 rounded-[7px] bg-[#191d21] border border-white/[0.08] -rotate-3"
+                        />
+                      )}
+                      <SpanishCard
+                        card={topDiscard}
+                        disableLift
+                        size="custom"
+                        style={deckCardStyle}
+                        className="shadow-lg rounded-[7px] relative z-10 pointer-events-none"
+                      />
+                    </div>
                   ) : (
                     <div
                       style={deckCardStyle}
@@ -1025,9 +1047,9 @@ export const MultiplayerGameBoard: React.FC<MultiplayerGameBoardProps> = ({
 
         {/* 2. PLAYER HAND PANEL */}
         <div
-          className={`studio-panel relative z-20 shrink-0 rounded-xl border transition-all overflow-visible ${
+          className={`studio-tray-3d relative z-20 shrink-0 rounded-xl border transition-all overflow-visible ${
             isCompactLandscape ? 'px-1.5 py-1' : 'px-1.5 py-1.5 sm:px-2.5 sm:py-2'
-          } ${isMyTurn ? 'border-[#e7a63e]/45' : 'border-white/[0.06]'}`}
+          } ${isMyTurn ? 'border-[#e7a63e]/50' : 'border-white/[0.08]'}`}
         >
           {/* Hand Header */}
           <div className={`flex items-center justify-between px-1 gap-1.5 ${isCompactLandscape ? 'mb-0.5' : 'mb-1'}`}>
@@ -1040,7 +1062,7 @@ export const MultiplayerGameBoard: React.FC<MultiplayerGameBoardProps> = ({
               </span>
               {myHasMelded && <Check className="w-3.5 h-3.5 text-[#73b89a] shrink-0" />}
 
-              {isPlayingRoom && serverTurnDeadline && (
+              {!isCompactLandscape && isPlayingRoom && serverTurnDeadline && (
                 <button
                   type="button"
                   id="btn-multi-turn-timer"
@@ -1133,6 +1155,31 @@ export const MultiplayerGameBoard: React.FC<MultiplayerGameBoardProps> = ({
                     >
                       <Check className="w-3 h-3 shrink-0" />
                       <span>Bajado ({currentObjective.code})</span>
+                    </button>
+                  )}
+
+                  {isPlayingRoom && serverTurnDeadline && (
+                    <button
+                      type="button"
+                      id="btn-multi-turn-timer"
+                      onClick={() => setTimerMuted((prev) => !prev)}
+                      title={
+                        timerMuted
+                          ? 'Activar sonido del reloj'
+                          : isMyTurn
+                          ? 'Tiempo restante (toca para silenciar)'
+                          : 'Tiempo del rival'
+                      }
+                      className={`ml-1.5 px-1.5 py-0.5 rounded-md border text-[10.5px] font-semibold tabular-nums flex items-center gap-1 shrink-0 transition-colors cursor-pointer ${
+                        isMyTurn && turnTimeLeft <= 10
+                          ? 'bg-[#3a1618] border-[#ef4444]/70 text-[#fca5a5] animate-pulse'
+                          : isMyTurn
+                          ? 'bg-[#191c20] border-[#e7a63e]/40 text-[#e7a63e]'
+                          : 'bg-[#191c20] border-white/[0.08] text-[#9aa1aa]'
+                      }`}
+                    >
+                      <Clock className="w-3 h-3 shrink-0" />
+                      <span>{turnTimeLeft}s</span>
                     </button>
                   )}
                 </div>

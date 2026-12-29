@@ -17,6 +17,7 @@ import {
 import { SpanishCard } from './SpanishCard';
 import { TableMeldsContainer } from './TableMeldView';
 import { CombinationValidator } from '../utils/CombinationValidator';
+import { triggerHapticPattern } from '../utils/haptics';
 import { getRandomDialogue, DialogueTrigger } from '../config/CriolloDialoguesConfig';
 import {
   ArrowDownCircle,
@@ -637,11 +638,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({
       if (!active && dist > 8) {
         active = true;
         AudioManager.playCardGrab();
-        try {
-          navigator.vibrate?.(14);
-        } catch {
-          // ignore
-        }
+        triggerHapticPattern(14);
       }
       if (active) {
         moveEvent.preventDefault();
@@ -905,7 +902,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({
     <div
       ref={boardContainerRef}
       id="game-board-container"
-      className="relative w-full h-[100dvh] max-h-[100dvh] flex flex-col items-center justify-between select-none overflow-hidden overscroll-none bg-[#141719] text-[#e8eaed]"
+      className="relative w-full h-[100dvh] max-h-[100dvh] flex flex-col items-center justify-between select-none overflow-hidden overscroll-none studio-backdrop-3d text-[#e8eaed]"
     >
       <div
         className={`w-full h-full flex flex-col justify-between gap-1 relative z-10 overflow-hidden select-none ${
@@ -953,8 +950,8 @@ export const GameBoard: React.FC<GameBoardProps> = ({
         <div
           ref={tablePanelRef}
           id="table-board-panel"
-          className={`relative flex-1 min-h-0 flex flex-col rounded-xl border transition-colors overflow-hidden ${
-            !isPlayerTurn && !isRoundOver ? 'border-[#7cb2c8]/45' : 'border-white/[0.07]'
+          className={`felt-table-surface felt-theme-${settings.tableFeltTheme || 'verde_esmeralda'} relative flex-1 min-h-0 flex flex-col rounded-xl border transition-colors overflow-hidden ${
+            !isPlayerTurn && !isRoundOver ? 'border-[#7cb2c8]/50' : 'border-white/[0.09]'
           }`}
           style={{ backgroundColor: activeTableBg }}
         >
@@ -1351,12 +1348,12 @@ export const GameBoard: React.FC<GameBoardProps> = ({
 
               return (
                 <div
-                  className={`flex items-center justify-center bg-black/20 shrink-0 ${
+                  className={`felt-deck-bay flex items-center justify-center shrink-0 ${
                     isCompactLandscape
-                      ? 'flex-row gap-3 px-3 py-1 border-l border-white/[0.06]'
+                      ? 'flex-row gap-3 px-3 py-1 border-l border-white/[0.07]'
                       : showPortraitSideDraw
-                      ? 'gap-2 sm:gap-4 py-1.5 px-2.5 border-t border-white/[0.06] w-full max-w-full overflow-hidden'
-                      : 'gap-5 sm:gap-7 py-1.5 px-3 border-t border-white/[0.06]'
+                      ? 'gap-2 sm:gap-4 py-1.5 px-2.5 border-t border-white/[0.07] w-full max-w-full overflow-hidden'
+                      : 'gap-5 sm:gap-7 py-1.5 px-3 border-t border-white/[0.07]'
                   }`}
                 >
                   {/* Optional side draw deck button */}
@@ -1412,7 +1409,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({
                           <span className="text-[8.5px] text-[#7f8791] leading-tight">Vacío</span>
                         </div>
                       ) : (
-                        <div className="relative">
+                        <div className="relative card-pile-3d">
                           {deck.length > 14 && (
                             <div
                               style={deckCardStyle}
@@ -1471,7 +1468,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({
                       }`}
                     >
                       {topDiscard ? (
-                        <div className="relative">
+                        <div className="relative card-pile-3d">
                           {discardPile.length > 1 && (
                             <div
                               style={deckCardStyle}
@@ -1554,7 +1551,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({
         <div
           ref={handPanelRef}
           id="player-hand-panel"
-          className={`studio-panel relative z-20 shrink-0 rounded-xl border transition-all overflow-visible ${
+          className={`studio-tray-3d relative z-20 shrink-0 rounded-xl border transition-all overflow-visible ${
             isCompactLandscape ? 'px-1.5 py-1' : 'px-1.5 py-1.5 sm:px-2.5 sm:py-2'
           } ${
             drawDragState?.overHand
@@ -1562,8 +1559,8 @@ export const GameBoard: React.FC<GameBoardProps> = ({
               : drawDragState
               ? 'border-[#7cb2c8]/80 ring-2 ring-dashed ring-[#7cb2c8]/65'
               : isPlayerTurn && !isRoundOver
-              ? 'border-[#e7a63e]/45'
-              : 'border-white/[0.06]'
+              ? 'border-[#e7a63e]/50'
+              : 'border-white/[0.08]'
           }`}
         >
           {/* Hand Header (high z-index so Bajar/Descartar buttons are always cleanly clickable above cards) */}
@@ -1586,8 +1583,8 @@ export const GameBoard: React.FC<GameBoardProps> = ({
                 />
               )}
 
-              {/* Always-visible interactive Timer button */}
-              {turnTimeLimit !== null && !isRoundOver && (
+              {/* Always-visible interactive Timer button (portrait placement) */}
+              {!isCompactLandscape && turnTimeLimit !== null && !isRoundOver && (
                 <button
                   type="button"
                   id="btn-turn-timer"
@@ -1616,7 +1613,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({
                 </button>
               )}
 
-              {/* Compact landscape inline Descartar / Bajar placed right next to timer (always accessible) */}
+              {/* Compact landscape inline Descartar / Bajar followed by timer on the right */}
               {isCompactLandscape && !isRoundOver && (
                 <div className="flex items-center gap-1 ml-1 shrink-0">
                   <button
@@ -1696,6 +1693,35 @@ export const GameBoard: React.FC<GameBoardProps> = ({
                     >
                       <Check className="w-3 h-3 shrink-0" />
                       <span>Bajado ({objective.code})</span>
+                    </button>
+                  )}
+
+                  {turnTimeLimit !== null && (
+                    <button
+                      type="button"
+                      id="btn-turn-timer"
+                      onClick={() => {
+                        AudioManager.playCardClick();
+                        setTimerTickMuted((prev) => !prev);
+                      }}
+                      aria-label={`Tiempo restante: ${isPlayerTurn ? turnTimeLeft : turnTimeLimit} segundos`}
+                      title={
+                        timerTickMuted
+                          ? 'Reloj silenciado (toca para activar sonido)'
+                          : `Turno: ${turnTimeLimit}s (toca para silenciar tic-tac)`
+                      }
+                      className={`ml-1.5 px-1.5 py-0.5 rounded-md border flex items-center gap-1 text-[10.5px] font-semibold tabular-nums shrink-0 transition-colors cursor-pointer ${
+                        isPlayerTurn && turnTimeLeft <= 10
+                          ? 'bg-[#361e20] border-[#d97373]/75 text-[#f2a0a0] animate-pulse'
+                          : isPlayerTurn && turnTimeLeft <= 20
+                          ? 'bg-[#2a2318] border-[#e7a63e]/55 text-[#e7a63e]'
+                          : isPlayerTurn
+                          ? 'bg-[#1a1f24] border-white/[0.12] text-[#cfd4da]'
+                          : 'bg-[#171a1e] border-white/[0.06] text-[#6d747e]'
+                      } ${timerTickMuted ? 'opacity-70' : ''}`}
+                    >
+                      <Clock className="w-3 h-3 shrink-0" />
+                      <span>{isPlayerTurn ? `${turnTimeLeft}s` : `${turnTimeLimit}s`}</span>
                     </button>
                   )}
                 </div>

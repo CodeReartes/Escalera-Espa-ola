@@ -7,6 +7,7 @@ import { createServer as createViteServer } from 'vite';
 import type { Card, RoomReaction, RoundResult, TableCombination } from './src/types';
 import { CombinationValidator } from './src/utils/CombinationValidator';
 import { getRoundObjective } from './src/config/GameRulesConfig';
+import { createRateLimiter, createSocketRateGuard } from './server/rateLimiter';
 
 const MIN_ROOM_PLAYERS = 2;
 const MAX_ROOM_PLAYERS = 4;
@@ -381,6 +382,33 @@ function handleRoomTurnTimeout(room: Room) {
     }
   }
 
+  // If player has already melded and is disconnected, let the bot lay off safe matching cards first
+  const isDisconnected = !activePlayer.ws || activePlayer.ws.readyState !== WebSocket.OPEN;
+  if (isDisconnected && activePlayer.hasMelded && activePlayer.cards.length > 1) {
+    const allowDuplicateSuits = room.maxPlayers >= 3;
+    for (let i = activePlayer.cards.length - 1; i >= 0 && activePlayer.cards.length > 1; i--) {
+      const candidate = activePlayer.cards[i];
+      if (candidate.isJoker) continue;
+      for (let t = 0; t < room.tableCombinations.length; t++) {
+        const meld = room.tableCombinations[t];
+        const applied = CombinationValidator.applyCardToCombination(
+          meld,
+          candidate,
+          allowDuplicateSuits
+        );
+        if (applied) {
+          room.tableCombinations[t] = {
+            ...meld,
+            cards: applied.cards,
+            representedValues: applied.representedValues,
+          };
+          activePlayer.cards.splice(i, 1);
+          break;
+        }
+      }
+    }
+  }
+
   // Pick highest non-joker card to discard automatically (fallback index 0)
   if (activePlayer.cards.length === 0) {
     room.turnDeadline = undefined;
@@ -412,14 +440,18 @@ function handleRoomTurnTimeout(room: Room) {
     finalizeRound(room, 'player_out', activePlayer.id);
   } else {
     const nextIdx = (activeIdx + 1) % room.players.length;
-    room.currentTurnId = room.players[nextIdx].id;
+    const nextPlayer = room.players[nextIdx];
+    const nextDisconnected = !nextPlayer.ws || nextPlayer.ws.readyState !== WebSocket.OPEN;
+    room.currentTurnId = nextPlayer.id;
     room.hasDrawnThisTurn = false;
     room.turnStep = 'draw';
-    room.turnDeadline = Date.now() + TURN_TIME_LIMIT_MS;
+    room.turnDeadline = Date.now() + (nextDisconnected ? 15_000 : TURN_TIME_LIMIT_MS);
     room.lastAction = {
       playerId: activePlayer.id,
       type: 'AUTO_DISCARD',
-      description: `${activePlayer.name} · descarte automático (${getCardLabel(discarded)})`,
+      description: isDisconnected
+        ? `${activePlayer.name} (bot suplente) · descartó ${getCardLabel(discarded)}`
+        : `${activePlayer.name} · descarte automático (${getCardLabel(discarded)})`,
     };
   }
   broadcastRoomState(room);
@@ -830,6 +862,21 @@ async function startServer() {
     next();
   });
 
+  const apiLimiter = createRateLimiter({
+    windowMs: 60_000,
+    maxRequests: 120,
+    message: 'Demasiadas solicitudes. Esperá unos segundos antes de reintentar.',
+  });
+  const roomCreateLimiter = createRateLimiter({
+    windowMs: 60_000,
+    maxRequests: 20,
+    message: 'Creaste demasiadas salas seguidas. Esperá un momento.',
+  });
+
+  app.use('/api', apiLimiter);
+  app.use('/api/rooms/create', roomCreateLimiter);
+  app.use('/api/rooms/quick-match', roomCreateLimiter);
+
   // Health check
   app.get('/api/health', (_req, res) => {
     res.json({
@@ -837,6 +884,8 @@ async function startServer() {
       activeRooms: rooms.size,
       minPlayersPerRoom: MIN_ROOM_PLAYERS,
       maxPlayersPerRoom: MAX_ROOM_PLAYERS,
+      uptimeSec: Math.round(process.uptime()),
+      timestamp: new Date().toISOString(),
     });
   });
 
@@ -1209,10 +1258,16 @@ async function startServer() {
   wss.on('connection', (ws: WebSocket) => {
     let currentRoomCode: string | null = null;
     let currentPlayerId: string | null = null;
+    const allowMessage = createSocketRateGuard(30, 5000);
 
     ws.on('message', (raw) => {
       try {
-        const msg = JSON.parse(raw.toString());
+        const rawText = raw.toString();
+        if (rawText.length > 16_384 || !allowMessage()) {
+          ws.send(JSON.stringify({ type: 'ERROR', message: 'Demasiados mensajes seguidos.' }));
+          return;
+        }
+        const msg = JSON.parse(rawText);
 
         if (msg.type === 'JOIN_ROOM') {
           const { roomCode, playerId } = msg;

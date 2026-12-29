@@ -9,6 +9,7 @@
  */
 
 import { AmbientType } from '../config/AmbientConfig';
+import { triggerHapticPattern } from './haptics';
 
 const REAL_MUSIC_TRACKS = ['/audio/the-last-deal.mp3', '/audio/the-velvet-table.mp3'];
 
@@ -540,13 +541,7 @@ class SoundEngine {
   }
 
   vibrate(pattern: number | number[] = 20) {
-    if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
-      try {
-        navigator.vibrate(pattern);
-      } catch {
-        // Ignored
-      }
-    }
+    triggerHapticPattern(pattern);
   }
 
   private getWhiteNoiseBuffer(): AudioBuffer | null {

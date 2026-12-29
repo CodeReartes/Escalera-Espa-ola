@@ -90,7 +90,7 @@ define(['./workbox-afac4cd2'], (function (workbox) { 'use strict';
     "revision": "2b55b80fdce4262c912bc752feec3f6e"
   }, {
     "url": "index.html",
-    "revision": "4d1f36134628347637e61f77b0e1c0f1"
+    "revision": "ca5c39025a27c6301dbf1709e0db9e4f"
   }, {
     "url": "favicon.ico",
     "revision": "5945b13245eec68fd7989c6ef08af60b"
@@ -191,16 +191,22 @@ define(['./workbox-afac4cd2'], (function (workbox) { 'use strict';
     "url": "stickers/sticker_aprobado.webp",
     "revision": "e4ac8421a3f6cf3f578a4e121b5d6598"
   }, {
+    "url": "assets/web-qTiTt-gm.js",
+    "revision": null
+  }, {
+    "url": "assets/web-nYRNWt1X.js",
+    "revision": null
+  }, {
     "url": "assets/vendor-react-Bd522TEW.js",
     "revision": null
   }, {
     "url": "assets/vendor-motion-oQXWb4Lk.js",
     "revision": null
   }, {
-    "url": "assets/vendor-icons-CE2voCgU.js",
+    "url": "assets/vendor-icons-B-Byk051.js",
     "revision": null
   }, {
-    "url": "assets/vendor-firebase-g-n_0O7V.js",
+    "url": "assets/vendor-firebase-C3iVpc3b.js",
     "revision": null
   }, {
     "url": "assets/vendor-charts-zhnXL0S_.js",
@@ -275,10 +281,10 @@ define(['./workbox-afac4cd2'], (function (workbox) { 'use strict';
     "url": "assets/oros_10_royal_gold_1797179200000-CRR-nIuU.webp",
     "revision": null
   }, {
-    "url": "assets/index-CAPL-Wqg.css",
+    "url": "assets/index-GuUIi8nj.js",
     "revision": null
   }, {
-    "url": "assets/index-B53EN1bw.js",
+    "url": "assets/index-B8yqNPC1.css",
     "revision": null
   }, {
     "url": "assets/espadas_9_marco1_1797181100000-CIttbFiX.webp",
@@ -425,52 +431,52 @@ define(['./workbox-afac4cd2'], (function (workbox) { 'use strict';
     "url": "assets/argentina_escalera_bg_1789158919221-B6LK6K-F.webp",
     "revision": null
   }, {
-    "url": "assets/TutorialModal-BRO-3rv2.js",
+    "url": "assets/TutorialModal-D4cA3rB2.js",
     "revision": null
   }, {
-    "url": "assets/TournamentModal-PflGjgmO.js",
+    "url": "assets/TournamentModal-BEI_11mq.js",
     "revision": null
   }, {
-    "url": "assets/Table34PlayersModal-BtdG1lhn.js",
+    "url": "assets/Table34PlayersModal-hdOm5ubB.js",
     "revision": null
   }, {
-    "url": "assets/StatsModal-CAZv0DVX.js",
+    "url": "assets/StatsModal-obyQPba6.js",
     "revision": null
   }, {
-    "url": "assets/ShopModal-DJIK6DqP.js",
+    "url": "assets/ShopModal-CcoAQULu.js",
     "revision": null
   }, {
-    "url": "assets/ShareQRModal-CK3EPW2c.js",
+    "url": "assets/ShareQRModal-CRELQbxf.js",
     "revision": null
   }, {
-    "url": "assets/SettingsModal-CLYQoO7t.js",
+    "url": "assets/SettingsModal-BZ0YaRQ2.js",
     "revision": null
   }, {
-    "url": "assets/RulesModal-BwUx96su.js",
+    "url": "assets/RulesModal-Do9NQPJ_.js",
     "revision": null
   }, {
-    "url": "assets/RoundEndModal-DMXxNHaF.js",
+    "url": "assets/RoundEndModal-BdyxO9Ku.js",
     "revision": null
   }, {
-    "url": "assets/NewGameModeModal-C56hBaVX.js",
+    "url": "assets/NewGameModeModal-CeYHA6dB.js",
     "revision": null
   }, {
-    "url": "assets/MultiplayerModal-CdtcTZoR.js",
+    "url": "assets/MultiplayerModal-Bkn7cDYc.js",
     "revision": null
   }, {
-    "url": "assets/MultiplayerLobby-CHlhogip.js",
+    "url": "assets/MultiplayerLobby-cW9uEcPO.js",
     "revision": null
   }, {
-    "url": "assets/MultiplayerGameBoard-BaVrAWHn.js",
+    "url": "assets/MultiplayerGameBoard-Dggu_ZI9.js",
     "revision": null
   }, {
-    "url": "assets/GameEndModal-DGmcmELu.js",
+    "url": "assets/GameEndModal-DI45JvZ6.js",
     "revision": null
   }, {
-    "url": "assets/DeckPosterModal-DH7v25wP.js",
+    "url": "assets/DeckPosterModal-BwhvT_w1.js",
     "revision": null
   }, {
-    "url": "assets/CloudSyncModal-BM_S7H-0.js",
+    "url": "assets/CloudSyncModal-BwS_T4y3.js",
     "revision": null
   }, {
     "url": "assets/AvatarsConfig-CqVjEr8z.js",
