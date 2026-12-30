@@ -236,6 +236,39 @@ export const StatsModal: React.FC<StatsModalProps> = ({
             </div>
           </section>
 
+          {/* 1b. Competitive Online & Tournament strip */}
+          <section
+            aria-label="Online y Torneo"
+            className="studio-panel rounded-[8px] grid grid-cols-2 divide-x divide-white/[0.06]"
+          >
+            <div className="px-3 py-2.5 flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <div className="text-[10.5px] font-medium text-[#8d949e]">Salas online</div>
+                <div className="text-[12.5px] font-semibold text-[#7cb2c8] tabular-nums">
+                  {stats.onlineWins ?? 0}V / {stats.onlineGamesPlayed ?? 0}P
+                </div>
+              </div>
+              <span className="text-[10.5px] text-[#7f8791] tabular-nums">
+                {(stats.onlineGamesPlayed ?? 0) > 0
+                  ? `${Math.round(((stats.onlineWins ?? 0) / (stats.onlineGamesPlayed ?? 1)) * 100)}%`
+                  : '—'}
+              </span>
+            </div>
+            <div className="px-3 py-2.5 flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <div className="text-[10.5px] font-medium text-[#8d949e]">Torneo</div>
+                <div className="text-[12.5px] font-semibold text-[#e7a63e] tabular-nums">
+                  {stats.tournamentWins ?? 0}V / {stats.tournamentGamesPlayed ?? 0}P
+                </div>
+              </div>
+              <span className="text-[10.5px] text-[#7f8791] tabular-nums">
+                {(stats.tournamentGamesPlayed ?? 0) > 0
+                  ? `${Math.round(((stats.tournamentWins ?? 0) / (stats.tournamentGamesPlayed ?? 1)) * 100)}%`
+                  : '—'}
+              </span>
+            </div>
+          </section>
+
           {/* 2. Combinations breakdown */}
           <section className="studio-panel rounded-[8px] p-3.5 space-y-3">
             <h2 className="font-sans text-[12px] font-semibold text-[#b8bec6] tracking-[0.02em]">

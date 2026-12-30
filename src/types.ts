@@ -75,6 +75,10 @@ export interface GameStats {
   unlockedAchievements?: string[]; // Array of achievement IDs
   coins?: number; // Spendable points earned by winning complete matches
   purchasedItems?: string[]; // Shop item IDs unlocked by purchase
+  onlineGamesPlayed?: number;
+  onlineWins?: number;
+  tournamentGamesPlayed?: number;
+  tournamentWins?: number;
 }
 
 export type CardBackSkin = 'sol_de_mayo' | 'madera_noble' | 'tapete_azul' | 'rubi_real';

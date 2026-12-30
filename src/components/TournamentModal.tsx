@@ -22,6 +22,14 @@ import {
 } from '../lib/firebase';
 import { GameStats, GameSettings } from '../types';
 import { getAvatarById } from '../config/AvatarsConfig';
+import {
+  claimDailyMission,
+  getDailyMissionsForDate,
+  getTodayDateKey,
+  loadDailyProgress,
+  type DailyMissionProgress,
+} from '../config/DailyMissionsConfig';
+import { SaveManager } from '../utils/SaveManager';
 import { AudioManager } from '../utils/AudioManager';
 import { useIsCompactLandscape } from '../hooks/useIsCompactLandscape';
 
@@ -46,6 +54,9 @@ export const TournamentModal: React.FC<TournamentModalProps> = ({
   const [loading, setLoading] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [boardScope, setBoardScope] = useState<'global' | 'weekly'>('global');
+  const [dailyProgress, setDailyProgress] = useState<DailyMissionProgress>(() =>
+    loadDailyProgress(getTodayDateKey())
+  );
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(
     null
   );
@@ -74,6 +85,7 @@ export const TournamentModal: React.FC<TournamentModalProps> = ({
   useEffect(() => {
     if (isOpen) {
       fetchBoard();
+      setDailyProgress(loadDailyProgress(getTodayDateKey()));
     }
   }, [isOpen, fetchBoard]);
 
@@ -127,6 +139,21 @@ export const TournamentModal: React.FC<TournamentModalProps> = ({
     boardScope === 'weekly'
       ? entries.filter((entry) => entry.seasonId === currentSeasonId)
       : entries;
+
+  const todayKey = getTodayDateKey();
+  const dailyMissions = getDailyMissionsForDate(todayKey);
+
+  const handleClaimMission = (missionId: string) => {
+    const res = claimDailyMission(missionId, todayKey);
+    if (!res.claimed) return;
+    AudioManager.playRoundComplete();
+    SaveManager.awardCoins(res.rewardCoins);
+    setDailyProgress(res.progress);
+    setFeedback({
+      type: 'success',
+      text: `Misión completada: +${res.rewardCoins} monedas.`,
+    });
+  };
 
   const myRating = computeTournamentRating(stats);
   const myRankIndex = currentUser
@@ -286,6 +313,60 @@ export const TournamentModal: React.FC<TournamentModalProps> = ({
               Rival en nivel Difícil · 30 segundos por turno. Tus victorias y tu menor puntaje
               suman puntos para el ranking global.
             </p>
+
+            {/* Daily Missions */}
+            <div className="rounded-[8px] bg-[#1a1e22] border border-white/[0.07] p-2.5 space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-semibold text-[#e8eaed]">Misiones de hoy</span>
+                <span className="text-[10px] text-[#8d949e] tabular-nums">
+                  {dailyProgress.claimedIds.length}/{dailyMissions.length}
+                </span>
+              </div>
+              <div className="space-y-1.5">
+                {dailyMissions.map((mission) => {
+                  const rawCount = dailyProgress.counts[mission.metric] ?? 0;
+                  const count = Math.min(mission.target, rawCount);
+                  const isDone = count >= mission.target;
+                  const isClaimed = dailyProgress.claimedIds.includes(mission.id);
+                  const pct = Math.round((count / mission.target) * 100);
+                  return (
+                    <div
+                      key={mission.id}
+                      className="rounded-[6px] bg-[#121518] border border-white/[0.05] px-2.5 py-2 space-y-1"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] text-[#d6dbe0] truncate">{mission.title}</span>
+                        {isClaimed ? (
+                          <span className="text-[10px] font-medium text-[#73b89a] shrink-0">
+                            Listo
+                          </span>
+                        ) : isDone ? (
+                          <button
+                            type="button"
+                            onClick={() => handleClaimMission(mission.id)}
+                            className="px-2 py-0.5 rounded bg-[#e7a63e] hover:bg-[#f0b758] text-[#16120b] text-[10px] font-bold shrink-0 cursor-pointer"
+                          >
+                            +{mission.rewardCoins}
+                          </button>
+                        ) : (
+                          <span className="text-[10px] text-[#8d949e] tabular-nums shrink-0">
+                            {count}/{mission.target} · +{mission.rewardCoins}
+                          </span>
+                        )}
+                      </div>
+                      <div className="h-1 rounded-full bg-white/[0.06] overflow-hidden">
+                        <div
+                          className={`h-full rounded-full transition-all duration-300 ${
+                            isDone ? 'bg-[#73b89a]' : 'bg-[#e7a63e]'
+                          }`}
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
 
             {feedback && (
               <div

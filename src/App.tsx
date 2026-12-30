@@ -36,6 +36,7 @@ import { Achievement } from './config/AchievementsConfig';
 import { getApiUrl, getMultiplayerWsUrl, getMultiplayerConnectErrorMessage } from './utils/apiConfig';
 import { extractRoomCodeFromUrl } from './utils/roomShare';
 import { formatCardName, mergeOrderedHand } from './utils/gameHelpers';
+import { incrementDailyMetric } from './config/DailyMissionsConfig';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { auth, publishTournamentScore, saveStatsToCloud } from './lib/firebase';
 import { calculateMatchReward } from './config/ShopConfig';
@@ -156,6 +157,7 @@ export default function App() {
   const wsRef = useRef<WebSocket | null>(null);
   const wsReconnectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const manualLeaveRef = useRef<boolean>(false);
+  const countedOnlineEndRef = useRef<string | null>(null);
 
   const activeGameCreatedAtRef = useRef<number>(activeGame?.createdAt || Date.now());
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -267,19 +269,38 @@ export default function App() {
     opponents,
   ]);
 
-  const applyRoomSnapshot = useCallback((roomPayload: MultiplayerRoomState & { myHand?: Card[] }) => {
-    setMultiplayerRoom(roomPayload);
-    if (roomPayload.myHand) {
-      const nextHand = roomPayload.myHand;
-      setMyMultiplayerHand((prev) => mergeOrderedHand(prev, nextHand));
-    }
-    setMultiplayerError(null);
-    if (roomPayload.status === 'lobby') {
-      setView('multiplayer_lobby');
-    } else {
-      setView('multiplayer_game');
-    }
-  }, []);
+  const applyRoomSnapshot = useCallback(
+    (roomPayload: MultiplayerRoomState & { myHand?: Card[] }) => {
+      setMultiplayerRoom(roomPayload);
+      if (roomPayload.myHand) {
+        const nextHand = roomPayload.myHand;
+        setMyMultiplayerHand((prev) => mergeOrderedHand(prev, nextHand));
+      }
+      setMultiplayerError(null);
+      if (roomPayload.status === 'game_end') {
+        const endKey = `${roomPayload.code}:${roomPayload.roundScoresHistory?.length || 0}`;
+        if (countedOnlineEndRef.current !== endKey) {
+          countedOnlineEndRef.current = endKey;
+          incrementDailyMetric('online_matches');
+          const sorted = [...roomPayload.players].sort((a, b) => a.score - b.score);
+          const didWin = sorted[0]?.id === myPlayerId;
+          const updated = SaveManager.loadStats();
+          updated.onlineGamesPlayed = (updated.onlineGamesPlayed ?? 0) + 1;
+          if (didWin) {
+            updated.onlineWins = (updated.onlineWins ?? 0) + 1;
+          }
+          SaveManager.saveStats(updated);
+          setStats(updated);
+        }
+      }
+      if (roomPayload.status === 'lobby') {
+        setView('multiplayer_lobby');
+      } else {
+        setView('multiplayer_game');
+      }
+    },
+    [myPlayerId]
+  );
 
   // WebSocket Connection Helper for Multiplayer with auto-reconnect
   const connectMultiplayerWebSocket = useCallback(
@@ -977,6 +998,12 @@ export default function App() {
       return;
     }
 
+    // Close round immediately if the deck is exhausted so next player never faces Mazo 0
+    if (deck.length === 0) {
+      handleEndRound('deck_exhausted', updatedHand);
+      return;
+    }
+
     // Switch turn to AI (or ai_1 if 3 or 4 players)
     setCurrentTurn(playerCount > 2 ? 'ai_1' : 'ai');
     setTurnStep('draw');
@@ -1309,7 +1336,18 @@ export default function App() {
             : 'loss';
         const reward = calculateMatchReward(outcome, gameMode);
         newStats.coins = (newStats.coins ?? 0) + reward;
+        if (gameMode === 'desafio_tiempo') {
+          newStats.tournamentGamesPlayed = (newStats.tournamentGamesPlayed ?? 0) + 1;
+          if (outcome === 'win') {
+            newStats.tournamentWins = (newStats.tournamentWins ?? 0) + 1;
+          }
+          incrementDailyMetric('tournament_matches');
+        }
         setLastMatchCoinsEarned(reward);
+      }
+      incrementDailyMetric('rounds_played');
+      if (reason === 'player_out') {
+        incrementDailyMetric('rounds_cut');
       }
       setStats(newStats);
       SaveManager.saveStats(newStats);
@@ -1595,6 +1633,12 @@ export default function App() {
 
       if (currentAiHand.length === 0) {
         handleEndRound('ai_out', undefined, currentAiHand, ownerTag);
+        return;
+      }
+
+      // Close round immediately if the deck is exhausted so the player never faces Mazo 0
+      if (currentDeck.length === 0) {
+        handleEndRound('deck_exhausted', undefined, currentAiHand, ownerTag);
         return;
       }
 

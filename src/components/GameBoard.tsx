@@ -46,6 +46,12 @@ import { DealingAnimationOverlay } from './DealingAnimationOverlay';
 import { DiscardPileModal } from './DiscardPileModal';
 import { DrawPromptBanner } from './DrawPromptBanner';
 import { RivalTurnBanner } from './RivalTurnBanner';
+import { BoardExitConfirmModal } from './BoardExitConfirmModal';
+import {
+  CardFlightOverlay,
+  measureElementCenter,
+  type CardFlightEvent,
+} from './CardFlightOverlay';
 import { GAME_STICKERS, GameSticker } from '../config/StickersConfig';
 
 interface GameBoardProps {
@@ -144,6 +150,8 @@ export const GameBoard: React.FC<GameBoardProps> = ({
     }
   }, [dealAnimKey]);
   const [showExitConfirm, setShowExitConfirm] = useState(false);
+  const [flightEvent, setFlightEvent] = useState<CardFlightEvent | null>(null);
+  const flightSeqRef = useRef(0);
   const [showBreakdownModal, setShowBreakdownModal] = useState(false);
   const [showDiscardModal, setShowDiscardModal] = useState(false);
   const [showStickerPicker, setShowStickerPicker] = useState(false);
@@ -834,11 +842,50 @@ export const GameBoard: React.FC<GameBoardProps> = ({
   const drawLayout = settings.drawButtonsLayout || 'bottom';
   const showActionButtons = settings.showActionButtons ?? false;
   const showBottomDrawButtons = showActionButtons && drawLayout === 'bottom';
-  const canDraw = isPlayerTurn && !hasDrawnThisTurn;
-  const canDrawDiscard = canDraw && Boolean(topDiscard);
+  const canDraw = isPlayerTurn && !hasDrawnThisTurn && !isDeckEmpty && !isRoundOver;
+  const canDrawDiscard = isPlayerTurn && !hasDrawnThisTurn && !isRoundOver && Boolean(topDiscard);
   const canMeld = isPlayerTurn && hasDrawnThisTurn && Boolean(objectiveValidation?.isValid);
   const canAddToMeld = isPlayerTurn && hasDrawnThisTurn && Boolean(singleSelectedCard && matchingComboForSelected);
   const canDiscard = isPlayerTurn && hasDrawnThisTurn && selectedCards.length === 1;
+
+  const launchCardFlight = (kind: CardFlightEvent['kind'], card?: Card) => {
+    const deckEl = document.getElementById('draw-deck-area');
+    const handCenter = measureElementCenter(handContainerRef.current || handPanelRef.current);
+    const pozoCenter = measureElementCenter(pozoDropRef.current);
+    const deckCenter = measureElementCenter(deckEl);
+    const meldCenter = measureElementCenter(tableMeldsDropRef.current);
+
+    let from = deckCenter;
+    let to = handCenter;
+    let faceDown = false;
+    if (kind === 'draw_deck') {
+      from = deckCenter;
+      to = handCenter;
+      faceDown = true;
+    } else if (kind === 'draw_discard') {
+      from = pozoCenter;
+      to = handCenter;
+      faceDown = !card;
+    } else if (kind === 'meld') {
+      from = handCenter;
+      to = meldCenter;
+    } else if (kind === 'discard') {
+      from = handCenter;
+      to = pozoCenter;
+    }
+    if (!from || !to) return;
+    flightSeqRef.current += 1;
+    setFlightEvent({
+      id: flightSeqRef.current,
+      kind,
+      fromX: from.x,
+      fromY: from.y,
+      toX: to.x,
+      toY: to.y,
+      faceDown,
+      card,
+    });
+  };
 
   const activeOpp =
     !isPlayerTurn && currentTurn.startsWith('ai_')
@@ -1340,7 +1387,10 @@ export const GameBoard: React.FC<GameBoardProps> = ({
                           drawDragJustFinishedRef.current = false;
                           return;
                         }
-                        if (canDraw) onDrawDeck();
+                        if (canDraw) {
+                          launchCardFlight('draw_deck');
+                          onDrawDeck();
+                        }
                       }}
                       className={`relative rounded-[7px] transition-transform duration-150 ${
                         drawDragState?.source === 'deck'
@@ -1402,7 +1452,10 @@ export const GameBoard: React.FC<GameBoardProps> = ({
                           drawDragJustFinishedRef.current = false;
                           return;
                         }
-                        if (canDrawDiscard) onDrawDiscard();
+                        if (canDrawDiscard) {
+                          launchCardFlight('draw_discard', topDiscard || undefined);
+                          onDrawDiscard();
+                        }
                       }}
                       className={`relative rounded-[7px] transition-all duration-150 ${
                         drawDragState?.source === 'discard'
@@ -1424,13 +1477,29 @@ export const GameBoard: React.FC<GameBoardProps> = ({
                               className="absolute -top-0.5 -left-1 rounded-[7px] bg-[#191d21] border border-white/[0.08] -rotate-3"
                             />
                           )}
-                          <SpanishCard
-                            card={topDiscard}
-                            disableLift
-                            size="custom"
-                            style={deckCardStyle}
-                            className="shadow-lg rounded-[7px] relative z-10 pointer-events-none"
-                          />
+                          {isRoundOver ? (
+                            <div className="relative">
+                              <SpanishCard
+                                faceDown
+                                disableLift
+                                size="custom"
+                                style={deckCardStyle}
+                                cardBackSkin={settings.cardBackSkin || 'sol_de_mayo'}
+                                className="shadow-lg rounded-[7px] relative z-10 pointer-events-none"
+                              />
+                              <span className="absolute bottom-1 left-1/2 -translate-x-1/2 z-20 px-1.5 py-[1px] rounded bg-[#16120b]/92 border border-[#e7a63e]/65 text-[#e7a63e] text-[8.5px] font-semibold uppercase tracking-wide whitespace-nowrap">
+                                Cierre
+                              </span>
+                            </div>
+                          ) : (
+                            <SpanishCard
+                              card={topDiscard}
+                              disableLift
+                              size="custom"
+                              style={deckCardStyle}
+                              className="shadow-lg rounded-[7px] relative z-10 pointer-events-none"
+                            />
+                          )}
                         </div>
                       ) : (
                         <div
@@ -1568,7 +1637,12 @@ export const GameBoard: React.FC<GameBoardProps> = ({
                   <button
                     type="button"
                     id="btn-action-discard-inline"
-                    onClick={onDiscardSelected}
+                    onClick={() => {
+                      if (canDiscard && singleSelectedCard) {
+                        launchCardFlight('discard', singleSelectedCard);
+                      }
+                      onDiscardSelected();
+                    }}
                     disabled={!canDiscard}
                     title={
                       !hasDrawnThisTurn
@@ -1592,6 +1666,7 @@ export const GameBoard: React.FC<GameBoardProps> = ({
                       id="btn-action-meld-inline"
                       onClick={() => {
                         if (objectiveValidation?.isValid && objectiveValidation.combinations) {
+                          launchCardFlight('meld', objectiveValidation.combinations[0]?.cards[0]);
                           onMeldObjective(objectiveValidation.combinations);
                         }
                       }}
@@ -2178,7 +2253,12 @@ export const GameBoard: React.FC<GameBoardProps> = ({
             <button
               type="button"
               id="btn-action-discard"
-              onClick={onDiscardSelected}
+              onClick={() => {
+                if (canDiscard && singleSelectedCard) {
+                  launchCardFlight('discard', singleSelectedCard);
+                }
+                onDiscardSelected();
+              }}
               disabled={!canDiscard}
               title={
                 !hasDrawnThisTurn
@@ -2263,7 +2343,12 @@ export const GameBoard: React.FC<GameBoardProps> = ({
             <button
               type="button"
               id="btn-tactile-discard"
-              onClick={onDiscardSelected}
+              onClick={() => {
+                if (canDiscard && singleSelectedCard) {
+                  launchCardFlight('discard', singleSelectedCard);
+                }
+                onDiscardSelected();
+              }}
               disabled={!canDiscard}
               title={
                 !hasDrawnThisTurn
@@ -2366,47 +2451,19 @@ export const GameBoard: React.FC<GameBoardProps> = ({
       />
 
       {/* Exit Confirmation Modal */}
-      {showExitConfirm && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0b0d0e]/80 backdrop-blur-sm"
-          onClick={() => setShowExitConfirm(false)}
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="studio-panel rounded-xl border border-white/[0.08] max-w-sm w-full overflow-hidden shadow-[0_24px_60px_rgba(0,0,0,0.65)]"
-          >
-            <div className="p-4 space-y-2">
-              <h3 className="text-[15px] font-semibold text-[#e8eaed]">
-                ¿Volver al menú principal?
-              </h3>
-              <p className="text-[12px] text-[#8d949e] leading-relaxed">
-                Tu progreso en la ronda {roundNumber} quedará guardado para continuar cuando quieras.
-              </p>
-            </div>
-            <div className="flex gap-2 px-4 py-3 bg-[#16191c] border-t border-white/[0.06]">
-              <button
-                id="btn-cancel-exit"
-                type="button"
-                onClick={() => setShowExitConfirm(false)}
-                className="studio-btn-secondary flex-1 py-2 rounded-lg text-[12px] font-medium cursor-pointer"
-              >
-                Cancelar
-              </button>
-              <button
-                id="btn-confirm-exit"
-                type="button"
-                onClick={() => {
-                  setShowExitConfirm(false);
-                  onExitToMenu();
-                }}
-                className="studio-btn-primary flex-1 py-2 rounded-lg text-[12px] font-semibold cursor-pointer"
-              >
-                Guardar y salir
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <BoardExitConfirmModal
+        isOpen={showExitConfirm}
+        title="¿Volver al menú principal?"
+        description={`Tu progreso en la ronda ${roundNumber} quedará guardado para continuar cuando quieras.`}
+        confirmLabel="Guardar y salir"
+        cancelId="btn-cancel-exit"
+        confirmId="btn-confirm-exit"
+        onCancel={() => setShowExitConfirm(false)}
+        onConfirm={() => {
+          setShowExitConfirm(false);
+          onExitToMenu();
+        }}
+      />
 
       {/* 9-Round Breakdown Modal */}
       <RoundBreakdownModal
@@ -2436,6 +2493,11 @@ export const GameBoard: React.FC<GameBoardProps> = ({
           onComplete={() => setShowDealAnim(false)}
         />
       )}
+      <CardFlightOverlay
+        event={flightEvent}
+        cardBackSkin={settings.cardBackSkin || 'sol_de_mayo'}
+        fastAnimations={settings.fastAnimations}
+      />
     </div>
   );
 };

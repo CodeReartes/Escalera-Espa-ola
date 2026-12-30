@@ -42,6 +42,12 @@ import { DiscardPileModal } from './DiscardPileModal';
 import { DrawPromptBanner } from './DrawPromptBanner';
 import { MultiplayerRoundEndModal } from './MultiplayerRoundEndModal';
 import { RivalTurnBanner } from './RivalTurnBanner';
+import { BoardExitConfirmModal } from './BoardExitConfirmModal';
+import {
+  CardFlightOverlay,
+  measureElementCenter,
+  type CardFlightEvent,
+} from './CardFlightOverlay';
 
 interface MultiplayerGameBoardProps {
   roomState: MultiplayerRoomState;
@@ -84,6 +90,8 @@ export const MultiplayerGameBoard: React.FC<MultiplayerGameBoardProps> = ({
   const [showDiscardModal, setShowDiscardModal] = useState(false);
   const [showBreakdownModal, setShowBreakdownModal] = useState(false);
   const [showLeaveConfirm, setShowLeaveConfirm] = useState(false);
+  const [flightEvent, setFlightEvent] = useState<CardFlightEvent | null>(null);
+  const flightSeqRef = useRef(0);
   const [showReactionsMenu, setShowReactionsMenu] = useState(false);
   const [headerOpen, setHeaderOpen] = useState(true);
   const headerTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -535,6 +543,45 @@ export const MultiplayerGameBoard: React.FC<MultiplayerGameBoardProps> = ({
   const canAddToMeld = isMyTurn && roomState.hasDrawnThisTurn && myHasMelded && Boolean(singleSelectedCard && matchingComboForSelected);
   const canDiscard = isMyTurn && roomState.hasDrawnThisTurn && selectedCards.length === 1;
 
+  const launchCardFlight = (kind: CardFlightEvent['kind'], card?: Card) => {
+    const deckEl = document.getElementById('multi-draw-deck-area');
+    const handCenter = measureElementCenter(handContainerRef.current);
+    const pozoCenter = measureElementCenter(pozoDropRef.current);
+    const deckCenter = measureElementCenter(deckEl);
+    const meldCenter = measureElementCenter(tableMeldsDropRef.current);
+
+    let from = deckCenter;
+    let to = handCenter;
+    let faceDown = false;
+    if (kind === 'draw_deck') {
+      from = deckCenter;
+      to = handCenter;
+      faceDown = true;
+    } else if (kind === 'draw_discard') {
+      from = pozoCenter;
+      to = handCenter;
+      faceDown = !card;
+    } else if (kind === 'meld') {
+      from = handCenter;
+      to = meldCenter;
+    } else if (kind === 'discard') {
+      from = handCenter;
+      to = pozoCenter;
+    }
+    if (!from || !to) return;
+    flightSeqRef.current += 1;
+    setFlightEvent({
+      id: flightSeqRef.current,
+      kind,
+      fromX: from.x,
+      fromY: from.y,
+      toX: to.x,
+      toY: to.y,
+      faceDown,
+      card,
+    });
+  };
+
   return (
     <div
       ref={boardContainerRef}
@@ -891,8 +938,12 @@ export const MultiplayerGameBoard: React.FC<MultiplayerGameBoardProps> = ({
                   <span className="text-[10px] text-[#7f8791]">{roomState.deckCount}</span>
                 </div>
                 <div
+                  id="multi-draw-deck-area"
                   onClick={() => {
-                    if (canDraw) onDrawCard('deck');
+                    if (canDraw) {
+                      launchCardFlight('draw_deck');
+                      onDrawCard('deck');
+                    }
                   }}
                   className={`relative rounded-[7px] transition-transform duration-150 ${
                     canDraw
@@ -946,7 +997,10 @@ export const MultiplayerGameBoard: React.FC<MultiplayerGameBoardProps> = ({
                 <div
                   ref={pozoDropRef}
                   onClick={() => {
-                    if (canDrawDiscard) onDrawCard('discard');
+                    if (canDrawDiscard) {
+                      launchCardFlight('draw_discard', topDiscard || undefined);
+                      onDrawCard('discard');
+                    }
                   }}
                   className={`relative rounded-[7px] transition-all duration-150 ${
                     hoveredDropZone?.type === 'pozo'
@@ -966,13 +1020,29 @@ export const MultiplayerGameBoard: React.FC<MultiplayerGameBoardProps> = ({
                           className="absolute -top-0.5 -left-1 rounded-[7px] bg-[#191d21] border border-white/[0.08] -rotate-3"
                         />
                       )}
-                      <SpanishCard
-                        card={topDiscard}
-                        disableLift
-                        size="custom"
-                        style={deckCardStyle}
-                        className="shadow-lg rounded-[7px] relative z-10 pointer-events-none"
-                      />
+                      {isRoundOver ? (
+                        <div className="relative">
+                          <SpanishCard
+                            faceDown
+                            disableLift
+                            size="custom"
+                            style={deckCardStyle}
+                            cardBackSkin={settings?.cardBackSkin || 'sol_de_mayo'}
+                            className="shadow-lg rounded-[7px] relative z-10 pointer-events-none"
+                          />
+                          <span className="absolute bottom-1 left-1/2 -translate-x-1/2 z-20 px-1.5 py-[1px] rounded bg-[#16120b]/92 border border-[#e7a63e]/65 text-[#e7a63e] text-[8.5px] font-semibold uppercase tracking-wide whitespace-nowrap">
+                            Cierre
+                          </span>
+                        </div>
+                      ) : (
+                        <SpanishCard
+                          card={topDiscard}
+                          disableLift
+                          size="custom"
+                          style={deckCardStyle}
+                          className="shadow-lg rounded-[7px] relative z-10 pointer-events-none"
+                        />
+                      )}
                     </div>
                   ) : (
                     <div
@@ -1051,6 +1121,7 @@ export const MultiplayerGameBoard: React.FC<MultiplayerGameBoardProps> = ({
                     id="btn-multi-discard-inline"
                     onClick={() => {
                       if (singleSelectedCard) {
+                        launchCardFlight('discard', singleSelectedCard);
                         onDiscardCard(singleSelectedCard.id);
                         setSelectedCardIds([]);
                       }
@@ -1071,6 +1142,7 @@ export const MultiplayerGameBoard: React.FC<MultiplayerGameBoardProps> = ({
                       id="btn-multi-meld-inline"
                       onClick={() => {
                         if (objectiveValidation?.isValid && objectiveValidation.combinations) {
+                          launchCardFlight('meld', objectiveValidation.combinations[0]?.cards[0]);
                           onPlayMeld(objectiveValidation.combinations);
                           setSelectedCardIds([]);
                         }
@@ -1380,6 +1452,7 @@ export const MultiplayerGameBoard: React.FC<MultiplayerGameBoardProps> = ({
               id="btn-multi-discard"
               onClick={() => {
                 if (singleSelectedCard) {
+                  launchCardFlight('discard', singleSelectedCard);
                   onDiscardCard(singleSelectedCard.id);
                   setSelectedCardIds([]);
                 }
@@ -1401,6 +1474,7 @@ export const MultiplayerGameBoard: React.FC<MultiplayerGameBoardProps> = ({
               id="btn-multi-meld"
               onClick={() => {
                 if (objectiveValidation?.isValid && objectiveValidation.combinations) {
+                  launchCardFlight('meld', objectiveValidation.combinations[0]?.cards[0]);
                   onPlayMeld(objectiveValidation.combinations);
                   setSelectedCardIds([]);
                 }
@@ -1448,6 +1522,7 @@ export const MultiplayerGameBoard: React.FC<MultiplayerGameBoardProps> = ({
               id="btn-multi-tactile-discard"
               onClick={() => {
                 if (singleSelectedCard) {
+                  launchCardFlight('discard', singleSelectedCard);
                   onDiscardCard(singleSelectedCard.id);
                   setSelectedCardIds([]);
                 }
@@ -1468,6 +1543,7 @@ export const MultiplayerGameBoard: React.FC<MultiplayerGameBoardProps> = ({
                 id="btn-multi-tactile-meld"
                 onClick={() => {
                   if (objectiveValidation?.isValid && objectiveValidation.combinations) {
+                    launchCardFlight('meld', objectiveValidation.combinations[0]?.cards[0]);
                     onPlayMeld(objectiveValidation.combinations);
                     setSelectedCardIds([]);
                   }
@@ -1526,43 +1602,18 @@ export const MultiplayerGameBoard: React.FC<MultiplayerGameBoardProps> = ({
       )}
 
       {/* Leave Confirmation */}
-      {showLeaveConfirm && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0b0d0e]/80 backdrop-blur-sm"
-          onClick={() => setShowLeaveConfirm(false)}
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="studio-panel rounded-xl border border-white/[0.08] max-w-sm w-full overflow-hidden shadow-[0_24px_60px_rgba(0,0,0,0.65)]"
-          >
-            <div className="p-4 space-y-2">
-              <h3 className="text-[15px] font-semibold text-[#e8eaed]">¿Salir de la mesa online?</h3>
-              <p className="text-[12px] text-[#8d949e] leading-relaxed">
-                Vas a desconectarte de la sala {roomState.code}. Si la partida sigue en curso, puedes volver a entrar desde Salas online o con el código usando tu mismo nombre.
-              </p>
-            </div>
-            <div className="flex gap-2 px-4 py-3 bg-[#16191c] border-t border-white/[0.06]">
-              <button
-                type="button"
-                onClick={() => setShowLeaveConfirm(false)}
-                className="studio-btn-secondary flex-1 py-2 rounded-lg text-[12px] font-medium cursor-pointer"
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setShowLeaveConfirm(false);
-                  onLeaveRoom();
-                }}
-                className="flex-1 py-2 rounded-lg bg-[#9b3434] hover:bg-[#b23c3c] text-white text-[12px] font-semibold cursor-pointer"
-              >
-                Sí, salir
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <BoardExitConfirmModal
+        isOpen={showLeaveConfirm}
+        title="¿Salir de la mesa online?"
+        description={`Vas a desconectarte de la sala ${roomState.code}. Si la partida sigue en curso, puedes volver a entrar desde Salas online o con el código usando tu mismo nombre.`}
+        confirmLabel="Sí, salir"
+        variant="danger"
+        onCancel={() => setShowLeaveConfirm(false)}
+        onConfirm={() => {
+          setShowLeaveConfirm(false);
+          onLeaveRoom();
+        }}
+      />
 
       {/* Discard Pile Modal */}
       <DiscardPileModal
@@ -1596,6 +1647,11 @@ export const MultiplayerGameBoard: React.FC<MultiplayerGameBoardProps> = ({
           onComplete={() => setShowDealAnim(false)}
         />
       )}
+      <CardFlightOverlay
+        event={flightEvent}
+        cardBackSkin={settings?.cardBackSkin || 'sol_de_mayo'}
+        fastAnimations={settings?.fastAnimations}
+      />
     </div>
   );
 };
